@@ -91,18 +91,15 @@ object WidgetRenderer {
     fun update(context: Context, download: () -> String? = EventDates::fromGitHub) {
         // Notifications work without a widget on the home screen, so they come first.
         val accounts = Store.accounts(context)
-        val villages = accounts.mapNotNull { tag -> Store.village(context, tag)?.let { tag to it } }.toMap()
+        val whole = accounts.mapNotNull { tag -> Store.wholeVillage(context, tag)?.let { tag to it } }.toMap()
+        val villages = whole.mapValues { (tag, village) -> Store.withoutCleared(context, tag, village) }
         val checkedAt = System.currentTimeMillis()
         for ((tag, village) in villages) {
             val label = if (accounts.size > 1) Store.label(context, tag) else null
-            // One account's notification failing mustn't stop the rest, or the widgets after it.
-            try {
-                Notifier.notifyFinished(context, tag, village, checkedAt, label)
-            } catch (e: RuntimeException) {
-                Log.e(TAG, "Notification for $tag failed", e)
-            }
+            notifySafely(tag) { Notifier.notifyFinished(context, tag, village, checkedAt, label) }
+            notifySafely(tag) { Notifier.notifyAlerts(context, tag, whole.getValue(tag), checkedAt, label) }
         }
-        scheduleNextFinish(context, villages.values, checkedAt)
+        scheduleNextNotification(context, villages.values, whole.values, checkedAt)
         postEvents(context, checkedAt)
         drawWidgets(context, villages)
         // Last, as it's the slow part and nothing above should wait for the network.
@@ -167,6 +164,15 @@ object WidgetRenderer {
         // A Town Hall above the bundled ones downloads like any picture.
         if (accountIds.isNotEmpty()) fetched = Icons.fetchPaths(context, villages.values.map { Icons.townHallPath(it.townHall) }, deadline) || fetched
         if (fetched || UpdateChecker.availableUpdate(context) != update) draw(System.currentTimeMillis())
+    }
+
+    // One account's notification failing mustn't stop the rest, or the widgets after it.
+    private inline fun notifySafely(tag: String, notify: () -> Unit) {
+        try {
+            notify()
+        } catch (e: RuntimeException) {
+            Log.e(TAG, "Notification for $tag failed", e)
+        }
     }
 
     // One widget that fails to draw mustn't stop the others, or the redraw booked after them.
@@ -1273,12 +1279,15 @@ object WidgetRenderer {
 
     private fun scheduleAt(context: Context, at: Long, intent: PendingIntent) = setAlarm(context, AlarmManager.RTC, at, intent)
 
-    // Wakes the phone when the next upgrade finishes, so its notification arrives on time. With
-    // quiet nights on, one that finishes in the night wakes it at wake-up instead.
-    private fun scheduleNextFinish(context: Context, villages: Collection<Village>, now: Long) {
+    // Wakes the phone when the next upgrade finishes or the next alert is due, so its notification
+    // arrives on time. With quiet nights on, one due in the night wakes it at wake-up instead.
+    // [whole] are the same villages with the cleared upgrades, as the alerts count them.
+    private fun scheduleNextNotification(context: Context, villages: Collection<Village>, whole: Collection<Village>, now: Long) {
         val intent = refreshIntent(context, FINISH_REQUEST)
         val quiet = Notifier.quiet(context)
-        val next = villages.flatMap { village -> village.upgrades.map { Notifier.postAt(village.endMillis(it), quiet) } }.filter { it > now }.minOrNull()
+        val finishes = villages.flatMap { village -> village.upgrades.map { Notifier.postAt(village.endMillis(it), quiet) } }
+        val alerts = whole.flatMap { village -> Alerts.wakeTimes(village, { Store.alertOn(context, it) }, quiet) }
+        val next = (finishes + alerts).filter { it > now }.minOrNull()
         if (next == null) {
             context.getSystemService(AlarmManager::class.java).cancel(intent)
             return

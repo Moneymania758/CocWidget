@@ -329,19 +329,8 @@ class UpNextList(
             setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6))
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }, pictureSize())
-        middle(activity.getString(R.string.upnext_boost_ends, boostName(item)), activity.getString(UpNextLabels.kind(item.section)))
+        middle(activity.getString(R.string.upnext_boost_ends, UpNextLabels.boost(activity, item.section, item.snack, item.boost.multiplier)), activity.getString(UpNextLabels.kind(item.section)))
         countdown(item.atMillis, soon)
-    }
-
-    // "Builder Potion (10x)", as the Potions screen names them.
-    private fun boostName(item: Item.BoostEnds): String {
-        val name = when (item.section) {
-            Section.BUILDERS -> if (item.snack) R.string.potion_bite else R.string.potion_builder
-            Section.LAB -> if (item.snack) R.string.potion_soup else R.string.potion_research
-            Section.PETS -> if (item.snack) R.string.potion_soup else R.string.potion_pet
-            Section.BUILDER_BASE -> return activity.getString(R.string.upnext_clock_tower)
-        }
-        return activity.getString(name, item.boost.multiplier)
     }
 
     private fun LinearLayout.event(countdown: EventSchedule.Countdown) {

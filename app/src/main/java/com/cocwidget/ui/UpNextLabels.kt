@@ -26,6 +26,17 @@ object UpNextLabels {
         Section.BUILDER_BASE -> R.string.upnext_kind_builder_base
     }
 
+    // "Builder Potion (10x)", as the Potions screen names them.
+    fun boost(context: Context, section: Section, snack: Boolean, multiplier: Int): String {
+        val name = when (section) {
+            Section.BUILDERS -> if (snack) R.string.potion_bite else R.string.potion_builder
+            Section.LAB -> if (snack) R.string.potion_soup else R.string.potion_research
+            Section.PETS -> if (snack) R.string.potion_soup else R.string.potion_pet
+            Section.BUILDER_BASE -> return context.getString(R.string.upnext_clock_tower)
+        }
+        return context.getString(name, multiplier)
+    }
+
     // "2 builders free", "Lab free".
     fun idleTitle(context: Context, section: Section, count: Int): String = when (section) {
         Section.BUILDERS -> context.resources.getQuantityString(R.plurals.upnext_builders_free, count, count)

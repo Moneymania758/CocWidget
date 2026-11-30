@@ -45,6 +45,8 @@ class Village(
     // Home village sections with nothing left to start at this Town Hall (plan/Leftover). A free
     // slot there isn't wasted, so it never counts as idle.
     val nothingToStart: Set<Section> = emptySet(),
+    // Seconds left at export until the Clock Tower can be used again, 0 when it's ready or not built.
+    val clockTowerCooldownSec: Long = 0,
 ) {
     // What this village has, in the order they're shown.
     fun sections(): List<Section> = buildList {
@@ -101,6 +103,8 @@ class Village(
 
     fun helpersReadyMillis(): Long = exportedAtMillis + helpers.cooldownSec * 1000
 
+    fun clockTowerReadyMillis(): Long = exportedAtMillis + clockTowerCooldownSec * 1000
+
     // Only the shift running at export speeds the timer up. Whether a kept assignment starts
     // again by itself when the work day resets isn't known, so later shifts aren't counted.
     fun isHelped(upgrade: Upgrade, nowMillis: Long): Boolean =
@@ -110,10 +114,10 @@ class Village(
         Pace(boostFor(upgrade.section), upgrade.helperSec, helperLevelFor(upgrade.section), snackFor(upgrade.section))
 
     fun withUpgrades(upgrades: List<Upgrade>) =
-        Village(tag, exportedAtMillis, townHall, builders, hasPetHouse, upgrades, builderBoost, labBoost, petBoost, helpers, clockTowerBoost, hasBuilderBase, builderSnack, labSnack, nothingToStart)
+        Village(tag, exportedAtMillis, townHall, builders, hasPetHouse, upgrades, builderBoost, labBoost, petBoost, helpers, clockTowerBoost, hasBuilderBase, builderSnack, labSnack, nothingToStart, clockTowerCooldownSec)
 
     fun withNothingToStart(sections: Set<Section>) =
-        Village(tag, exportedAtMillis, townHall, builders, hasPetHouse, upgrades, builderBoost, labBoost, petBoost, helpers, clockTowerBoost, hasBuilderBase, builderSnack, labSnack, sections)
+        Village(tag, exportedAtMillis, townHall, builders, hasPetHouse, upgrades, builderBoost, labBoost, petBoost, helpers, clockTowerBoost, hasBuilderBase, builderSnack, labSnack, sections, clockTowerCooldownSec)
 
     // Maxed for this Town Hall: nothing left to start and nothing still running, the Goblin's
     // slot included. Only the home village is planned, so the Builder Base is never maxed here.

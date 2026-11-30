@@ -46,10 +46,31 @@
     <string name="notify_account">%1$s (TH%2$d) · %3$s</string>
     <string name="notify_account_no_town_hall">%1$s · %2$s</string>
 
+    <string name="channel_alerts">Helpers, boosts and import reminder</string>
+    <string name="notify_helpers_ready">The Apprentice and Assistant can take a new job</string>
+    <string name="notify_apprentice_ready">The Apprentice can take a new job</string>
+    <string name="notify_assistant_ready">The Assistant can take a new job</string>
+    <string name="notify_clock_tower_title">Clock Tower ready</string>
+    <plurals name="notify_clock_tower">
+        <item quantity="one">%d upgrade is running in the Builder Base</item>
+        <item quantity="other">%d upgrades are running in the Builder Base</item>
+    </plurals>
+    <string name="notify_boost_title">%1$s ended</string>
+    <string name="notify_boost_builders">Builder upgrades have slowed down</string>
+    <string name="notify_boost_lab">Lab research has slowed down</string>
+    <string name="notify_boost_pets">Pet upgrades have slowed down</string>
+    <string name="notify_boost_lab_and_pets">Lab research and pet upgrades have slowed down</string>
+    <string name="notify_boost_builder_base">Builder Base upgrades have slowed down</string>
+    <string name="notify_import_title">Time to import again</string>
+    <plurals name="notify_import">
+        <item quantity="one">%d upgrade has finished since your last import. Copy a new Data Export in Clash.</item>
+        <item quantity="other">%d upgrades have finished since your last import. Copy a new Data Export in Clash.</item>
+    </plurals>
+
     <string name="channel_events">Game events</string>
     <string name="event_reminders_title">Event reminders</string>
     <string name="event_reminders_explain">A notification when each event is due, shown here in your own time. Supercell can move dates, and we correct them here when it does. The Event Hub in the game has the final word.</string>
-    <string name="event_notifications_off">Notifications are off for Clash Timers, so these reminders can\'t reach you.</string>
+    <string name="event_notifications_off">Notifications are off for Clash Timers, so these can\'t reach you.</string>
     <string name="event_notifications_open">Turn on notifications</string>
     <string name="event_next">Next reminder: %1$s</string>
     <string name="event_no_date">No date yet</string>
@@ -266,7 +287,15 @@
     <string name="settings_events">Events</string>
     <string name="settings_notifications">Notifications</string>
     <string name="quiet_nights">Quiet nights</string>
-    <string name="quiet_nights_explain">Upgrades that finish between %1$s and %2$s wait until %2$s, together in one notification. Set the hours in Plan, Bedtime.</string>
+    <string name="quiet_nights_explain">Upgrades that finish between %1$s and %2$s wait until %2$s, together in one notification. Helpers, Clock Tower, boosts and the import reminder wait too. Set the hours in Plan, Bedtime.</string>
+    <string name="alert_helpers">Helpers ready</string>
+    <string name="alert_helpers_detail">When the Apprentice and Assistant can take a new job.</string>
+    <string name="alert_clock_tower">Clock Tower ready</string>
+    <string name="alert_clock_tower_detail">When it can be used again, if the Builder Base still has an upgrade running.</string>
+    <string name="alert_boost">Boosts ended</string>
+    <string name="alert_boost_detail">When a potion, a snack or the Clock Tower runs out.</string>
+    <string name="alert_import">Import reminder</string>
+    <string name="alert_import_detail">Once, a day after something finishes, if you haven\'t imported since.</string>
     <string name="about_title">About</string>
     <string name="thanks_title">Thanks</string>
     <string name="thanks_detail">To the people whose reports and ideas shaped this app.</string>

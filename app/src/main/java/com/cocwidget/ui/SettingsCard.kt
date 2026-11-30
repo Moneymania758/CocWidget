@@ -21,6 +21,7 @@ import com.cocwidget.VillageWidget
 import com.cocwidget.events.EventKind
 import com.cocwidget.events.EventReminders
 import com.cocwidget.store.Store
+import com.cocwidget.widget.AlertKind
 
 // The Settings screen's cards. [nameDrafts] holds names typed but not saved, by account, so they
 // outlive a rebuild. [redraw] rebuilds the screen after a change that alters it.
@@ -35,6 +36,7 @@ class SettingsCard(
 
     // Quiet nights: finish notifications wait for the end of Bedtime's sleeping hours.
     fun quietNights(): View = ui.card(0).apply {
+        if (!EventReminders.notificationsAllowed(activity)) addView(notificationsOffRow().apply { setPadding(ui.dp(16), ui.dp(14), ui.dp(16), 0) })
         val sleep = Store.sleep(activity)
         fun clock(minute: Int): String = android.text.format.DateFormat.getTimeFormat(activity).apply {
             timeZone = java.util.TimeZone.getTimeZone("UTC")
@@ -47,6 +49,17 @@ class SettingsCard(
             Store.setQuietNights(activity, on)
             VillageWidget.requestRefresh(activity)
         })
+    }
+
+    // A switch for each notification besides finished upgrades.
+    fun alerts(): View = ui.card(0).apply {
+        for ((index, kind) in AlertKind.entries.withIndex()) {
+            if (index > 0) addView(ui.divider())
+            addView(switchRow(activity.getString(kind.label), activity.getString(kind.detail), Store.alertOn(activity, kind)) { on ->
+                Store.setAlertOn(activity, kind, on, System.currentTimeMillis())
+                VillageWidget.requestRefresh(activity)
+            })
+        }
     }
 
     // A switch for each game event, with when its next reminder is due.

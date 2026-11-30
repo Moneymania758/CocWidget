@@ -14,6 +14,7 @@ import com.cocwidget.game.Section
 import com.cocwidget.game.Village
 import com.cocwidget.game.VillageParser
 import com.cocwidget.plan.Bedtime
+import com.cocwidget.widget.AlertKind
 import com.cocwidget.widget.WidgetStyle
 import com.cocwidget.widget.WidgetTheme
 import com.cocwidget.widget.WidgetView
@@ -39,6 +40,8 @@ object Store {
     private const val KEY_REMINDER_SINCE = "event_reminder_since_"
     private const val KEY_REMINDERS_STARTED = "event_reminders_started"
     private const val KEY_REMINDERS_NOTIFIED = "event_reminders_notified"
+    private const val KEY_ALERT = "alert_"
+    private const val KEY_ALERT_SINCE = "alert_since_"
     private const val KEY_EVENT_DATES = "event_dates"
     private const val KEY_LAST_DATES_CHECK = "last_event_dates_check"
     private const val KEY_WHATS_NEW_SEEN = "whats_new_seen"
@@ -57,6 +60,7 @@ object Store {
     private const val KEY_NAME = "name"
     private const val KEY_COLLAPSED = "collapsed_sections"
     private const val KEY_NOTIFIED = "notified_upgrades"
+    private const val KEY_ALERTS_NOTIFIED = "notified_alerts"
     private const val KEY_DISCOUNTED = "discounted_upgrades"
     private const val KEY_UPGRADE_IDS = "upgrade_ids"
     // The big widget's view, by WidgetView name. Newer than any 1.9.1 install, so not moved.
@@ -270,14 +274,18 @@ object Store {
         return Current(tag, village, json)
     }
 
-    // Without the upgrades cleared since the last sync. The discount goes on first, as it matches
-    // upgrades by their place in the export.
-    fun village(context: Context, tag: String): Village? {
-        val village = rawVillage(context, tag) ?: return null
-        val discounted = EventDiscount.apply(village, upgradeIds(context, tag), discountedUpgrades(context, tag))
+    // Without the upgrades cleared since the last sync.
+    fun village(context: Context, tag: String): Village? = wholeVillage(context, tag)?.let { withoutCleared(context, tag, it) }
+
+    // With the upgrades cleared since the last sync. The discount goes on before any are taken
+    // out, as it matches upgrades by their place in the export.
+    fun wholeVillage(context: Context, tag: String): Village? =
+        rawVillage(context, tag)?.let { EventDiscount.apply(it, upgradeIds(context, tag), discountedUpgrades(context, tag)) }
+
+    fun withoutCleared(context: Context, tag: String, village: Village): Village {
         val prefs = account(context, tag)
         val clearedAt = Section.entries.associateWith { maxOf(prefs.getLong(KEY_CLEARED_AT, 0), prefs.getLong(KEY_CLEARED_AT_SECTION + it.name, 0)) }
-        return if (clearedAt.values.any { it > 0 }) discounted.withoutFinishedBy { clearedAt.getValue(it) } else discounted
+        return if (clearedAt.values.any { it > 0 }) village.withoutFinishedBy { clearedAt.getValue(it) } else village
     }
 
     // Hides what has finished by [now] in [sections] until the next sync, which brings back the
@@ -427,6 +435,25 @@ object Store {
     fun setNotifiedUpgrades(context: Context, tag: String, keys: Set<String>) {
         account(context, tag).edit().putStringSet(KEY_NOTIFIED, keys).apply()
     }
+
+    // The alerts already posted or passed over, by Alerts' keys.
+    fun notifiedAlerts(context: Context, tag: String): Set<String> =
+        account(context, tag).getStringSet(KEY_ALERTS_NOTIFIED, emptySet()).orEmpty()
+
+    fun setNotifiedAlerts(context: Context, tag: String, keys: Set<String>) {
+        account(context, tag).edit().putStringSet(KEY_ALERTS_NOTIFIED, keys).apply()
+    }
+
+    fun alertOn(context: Context, kind: AlertKind): Boolean = prefs(context).getBoolean(KEY_ALERT + kind.key, kind.onByDefault)
+
+    // Switching one on notes the time, so it doesn't announce what has already happened.
+    fun setAlertOn(context: Context, kind: AlertKind, on: Boolean, now: Long) {
+        prefs(context).edit().putBoolean(KEY_ALERT + kind.key, on).apply {
+            if (on) putLong(KEY_ALERT_SINCE + kind.key, now)
+        }.apply()
+    }
+
+    fun alertSince(context: Context, kind: AlertKind): Long = prefs(context).getLong(KEY_ALERT_SINCE + kind.key, 0)
 
     fun askedNotifications(context: Context): Boolean = prefs(context).getBoolean(KEY_ASKED_NOTIFICATIONS, false)
 

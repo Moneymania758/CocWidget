@@ -104,6 +104,7 @@ object TestData {
         builderSnack: Boost = Boost.NONE,
         labSnack: Boost = Boost.NONE,
         nothingToStart: Set<Section> = emptySet(),
+        clockTowerCooldownSec: Long = 0,
     ) = Village(
         tag = "#TEST",
         exportedAtMillis = exportedAtMillis,
@@ -118,5 +119,6 @@ object TestData {
         builderSnack = builderSnack,
         labSnack = labSnack,
         nothingToStart = nothingToStart,
+        clockTowerCooldownSec = clockTowerCooldownSec,
     )
 }

@@ -91,6 +91,20 @@ that much less time and cost (after Hammer Jam's half, when both apply), and bui
 upgrades you start with it get the right progress bar. Pets and equipment stay at full price.
 Pick it before you import, so the upgrades in that import are counted with it.
 
+## Notifications
+
+You're told when an upgrade finishes. **Settings > Notifications** has a switch for each of these too:
+
+| Notification | When | Starts |
+|---|---|---|
+| Helpers ready | The Apprentice and Assistant can take a new job | On |
+| Clock Tower ready | It can be used again, if the Builder Base still has an upgrade running | On |
+| Boosts ended | A potion, a snack or the Clock Tower runs out | Off |
+| Import reminder | Once, a day after something finishes, if you haven't imported since | On |
+
+Each comes at most once per import, as the export only holds the next time for each. Importing again
+clears the old ones for that account. **Quiet nights** holds them until you wake, like finished upgrades.
+
 ## Event countdowns and reminders
 
 The **Events** card on the main screen counts down to each game event, soonest first: when the next
@@ -420,6 +434,11 @@ For updates, questions and chat with other players, join the
 - Notifications: a separate wake-up alarm fires at the next finish time (the redraw alarm doesn't
   wake the phone). Upgrades that finished more than two hours ago, for example while the phone
   was off, stay quiet.
+- Alerts (`widget/Alerts`): helpers and Clock Tower ready, boosts over and the import reminder, all
+  worked out from one export. `clocktower_cooldown` is the seconds until the tower is ready, boost
+  included. They use the finish alarm, the two-hour limit and quiet nights. Each is remembered by
+  export time and kind, so it comes once an import, and a newer import takes the old ones down.
+  They count upgrades cleared from the widget, as clearing doesn't make the export newer.
 - Update check: at most every 12 hours from the widget, or every minute when the app is opened,
   the app reads GitHub's `releases/latest`, which skips pre-releases, and compares its tag with
   the installed `versionName`.
@@ -471,7 +490,7 @@ Under `app/src/main/java/com/cocwidget/`, with tests in matching folders:
 | `game` | The export parser, village model, boost and helper pace, bundled game data, event discount |
 | `plan` | The time-to-max planner, bedtime planner and their text formatting |
 | `store` | Saved accounts and settings, the icon cache, the update check |
-| `widget` | Widget drawing, its quick views, countdown refresh times, finish notifications |
+| `widget` | Widget drawing, its quick views, countdown refresh times, finish notifications and alerts |
 | `ui` | The in-code view toolkit, themes, shared screen base, Settings screen cards, contact details |
 | `bases` | The base layout sites, how links tapped inside them are routed, and saved bases with their screenshots |
 
