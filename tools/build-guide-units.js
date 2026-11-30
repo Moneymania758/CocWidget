@@ -143,6 +143,8 @@ const FROM_NOTES = {
     spellDuration: [9.75, 10.75, 11.75, 12.75],
     radius: [5, 5, 5, 5],
   },
+  // Level 9 summons 29 Bats. Keyed by level, as the levels before it come from the other source.
+  'Bat Spell': { batsGenerated: { 9: 29 } },
   // ClashKing has no housing for these two, which drops at level 3.
   'P.E.K.K.A Titan Squad': { housing: [46, 46, 44] },
   'Baby Dragon Squad': { housing: [26, 26, 24] },
@@ -301,6 +303,46 @@ function readNpm(root) {
 
 const seconds = time => Object.entries(SECONDS).reduce((sum, [key, size]) => sum + (time?.[key] || 0) * size, 0);
 
+// Figures that are a fixed share of another on every level the other source has, such as damage per
+// hit against damage per second. They fill the levels it doesn't have yet from the one we do have.
+const TROOP_SHARES = [
+  ['stats.normal.dpsOnHeroes', 'dps'], ['stats.enraged.dps', 'dps'], ['stats.aura.dps', 'dps'],
+  ['stats.stage2.dps', 'dps'], ['stats.stage3.dps', 'dps'], ['stats.normal.healingPerSecondOnHeroes', 'heal'],
+  ['stats.enraged.damagePerShot', 'stats.enraged.dps'], ['stats.aura.damagePerShot', 'stats.aura.dps'],
+  ['totalHealing', 'healingPerPulse'], ['totalHealingOnHeroes', 'healingPerPulse'],
+];
+const DEFENCE_SHARES = [
+  ['stats.normal.damagePerShot', 'stats.normal.dps'], ['stats.normal.damagePerHit', 'stats.normal.dps'],
+  ['stats.fastAttack.damagePerShot', 'stats.fastAttack.dps'], ['stats.gearedUpFastAttack.damagePerShot', 'stats.gearedUpFastAttack.dps'],
+  ['stats.normal.secondaryChainDamagePerShot', 'stats.normal.dps'], ['stats.builder.repairPerHit', 'stats.builder.repairPerSecond'],
+];
+// Defence figures from Supercell's TH19 release notes (16 Nov 2026), by level. The notes say the
+// level 9 hut's Builder repairs 100 a second, where the top one did 95.
+const DEFENCE_FROM_NOTES = {
+  "Builder's Hut": { 9: { 'stats.builder.repairPerSecond': 100 } },
+};
+
+// True when the other source's [key] equals ClashKing's [value] on every level both have, and there
+// are at least two. Then ClashKing's figure can stand in on the levels the other source lacks.
+function sharesFigure(levels, npmLevels, key, value) {
+  const both = levels.filter(level => npmLevels[level.level]?.[key] !== undefined);
+  return both.length >= 2 && both.every(level => npmLevels[level.level][key] === value(level));
+}
+
+// Fills [key] on rows without it as [base] times the share it is of [base] on rows with both. The
+// share must be the same on at least two rows and on every one, or the rows are left empty.
+function fillByRatio(name, rows, key, base) {
+  const shares = rows.filter(row => row[key] !== undefined && row[base] > 0).map(row => row[key] / row[base]);
+  const missing = rows.filter(row => row[key] === undefined && row[base] > 0);
+  if (!missing.length || shares.length < 2) return;
+  const distinct = new Set(shares.map(share => share.toFixed(3)));
+  if (distinct.size > 1) {
+    console.warn(`${name}: ${key} isn't a fixed share of ${base} (${[...distinct].join(', ')}), so ${missing.length} level(s) stay empty`);
+    return;
+  }
+  for (const row of missing) row[key] = Math.round(row[base] * shares[0] * 100) / 100;
+}
+
 // How far the other source's level numbers sit above ClashKing's, from the levels where health
 // and damage per second both agree. 0 when none do.
 function levelShift(name, levels, npmLevels) {
@@ -371,12 +413,19 @@ function build(data, npm) {
     const ratio = ratioFor(hitKey, 'damage per hit');
     const chainKey = 'stats.normal.chainDamagePerShot';
     const chainRatio = ratioFor(chainKey, 'chain damage per hit');
+    // ClashKing's spell damage is the Poison Spell's most per second and the Healing Spell's
+    // healing per pulse, on every level both sources have. So it fills the levels the other lacks.
+    const damageIsMostPerSecond = isSpell && sharesFigure(levels, npmLevels, 'maxDamagePerSecond', level => level.damage);
+    const damageIsPulse = isSpell && sharesFigure(levels, npmLevels, 'healingPerPulse', level => -level.damage);
     const rows = levels.map((level, index) => {
       const row = { ...(npmLevels[level.level] || {}) };
       for (const key of Object.keys(row)) {
         if (!knownKeys.has(key)) throw new Error(`No label for ${entry.name}'s level field ${key}`);
       }
-      for (const [key, values] of Object.entries(FROM_NOTES[entry.name] || {})) if (row[key] === undefined) row[key] = values[index];
+      for (const [key, values] of Object.entries(FROM_NOTES[entry.name] || {})) {
+        const value = Array.isArray(values) ? values[index] : values[level.level];
+        if (row[key] === undefined && value !== undefined) row[key] = value;
+      }
       // A squad has no health or damage of its own: its members fight at the player's levels.
       if (entry.squad) {
         const own = entry.squad.levels.find(l => l.level === level.level) || {};
@@ -406,10 +455,13 @@ function build(data, npm) {
         // The Stone Slammer's figure is flat here, while the other source splits it by distance.
         if (level.death_damage && row.damageWhenDestroyedHitbox1 === undefined) row.death = level.death_damage;
       } else {
+        if (!npmLevels[level.level] && damageIsMostPerSecond) row.maxDamagePerSecond = level.damage;
+        if (!npmLevels[level.level] && damageIsPulse) row.healingPerPulse = -level.damage;
         if (level.damage > 0 && row.damage === undefined && row.maxDamagePerSecond === undefined) row.damage = level.damage;
       }
       return row;
     });
+    for (const [key, base] of TROOP_SHARES) fillByRatio(entry.name, rows, key, base);
 
     const { charts, stats } = chartsAndStats(entry.squad ? SQUAD_CHARTS : CHARTS, rows);
     for (const [key, label, unit] of TOP_STATS) {
@@ -597,6 +649,7 @@ function buildDefences(data, root) {
     const npmLevels = npm.extraStats
       ? Object.fromEntries(npm.levels.map((level, index) => [entry.levels[index].level, level]))
       : Object.fromEntries((npm.levels || []).filter(level => !level.supercharge).map(level => [level.level, flatten(level)]));
+    const trapDamage = isTrap && sharesFigure(entry.levels, npmLevels, 'damage', level => level.damage);
     const rows = entry.levels.map(level => {
       const row = { ...(npmLevels[level.level] || {}) };
       for (const key of Object.keys(row)) {
@@ -604,12 +657,15 @@ function buildDefences(data, root) {
       }
       if (isTrap) {
         if (!row.damage) delete row.damage;
+        if (!npmLevels[level.level] && trapDamage && level.damage > 0) row.damage = level.damage;
       } else {
+        for (const [key, value] of Object.entries(DEFENCE_FROM_NOTES[npm.name]?.[level.level] || {})) if (row[key] === undefined) row[key] = value;
         row.hp = level.hitpoints;
         if (row['stats.normal.dps'] === undefined && level.dps > 0) row['stats.normal.dps'] = level.dps;
       }
       return row;
     });
+    for (const [key, base] of DEFENCE_SHARES) fillByRatio(npm.name, rows, key, base);
     const { charts, stats } = chartsAndStats(DEFENCE_CHARTS.map(def => (npm.name === 'Inferno Tower' && def.title === 'Damage per second'
       ? { ...def, series: def.series.map(([key, label]) => [key, { 'stats.normal.dps': 'Single, at its peak', 'stats.normal.dpsAfter1p5s': 'Single, after 1.5s' }[key] || label]) }
       : def)), rows);

@@ -260,7 +260,7 @@ class PlannerActivity : Screen() {
             addView(ui.text(getString(R.string.planner_max, item.maxLevel), 13f, ui.skin.dim))
         })
         addView(ui.flow().apply {
-            for (chip in PlanFormat.levelChips(item.levels, item.running, item.maxLevel)) addView(levelChip(chip))
+            for (chip in PlanFormat.levelChips(item.levels, item.running, item.maxLevel, item.maxedBelow)) addView(levelChip(chip))
             if (item.supercharges > 0) {
                 addView(ui.chip(resources.getQuantityString(R.plurals.chip_supercharges, item.supercharges, item.supercharges), ui.skin.runningBg, ui.skin.runningText))
             }

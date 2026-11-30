@@ -46,6 +46,9 @@ object Planner {
         val costs: Map<String, Long>,
         val supercharges: Int = 0,
         val steps: List<LevelStep> = emptyList(),
+        // Levels under [maxLevel] where every copy is as high as it can go, as only so many can
+        // reach the next one: TH19's Walls at 19 once 150 are at 20.
+        val maxedBelow: Set<Int> = emptySet(),
     )
 
     // One level still to reach. [copies] is how many copies need it, [running] how many of those are
@@ -217,8 +220,16 @@ object Planner {
 
         addUnbuilt(items, townHall, copies)
         for ((id, list) in copies) {
-            val max = items.getValue(id).maxLevelAt(townHall)
+            val item = items.getValue(id)
+            val max = item.maxLevelAt(townHall)
             for (copy in list) copy.target = maxOf(copy.level, if (copy.target > 0) minOf(copy.target, max) else max)
+            // Past a level's limit, copies stop one short of it. The highest copies, and ones
+            // already on their way, keep the places, as they have least left to do.
+            for ((level, places) in item.levelLimits) {
+                list.sortedWith(compareByDescending<Copy> { it.level }.thenByDescending { it.timer })
+                    .drop(places)
+                    .forEach { copy -> if (copy.target >= level) copy.target = maxOf(copy.level, level - 1) }
+            }
         }
         return Export(townHall, copies, built, unknownEpics)
     }
@@ -378,6 +389,9 @@ object Planner {
                 seconds = seconds,
                 costs = costs.filterValues { it > 0 },
                 supercharges = supercharges,
+                maxedBelow = item.levelLimits.keys.map { it - 1 }
+                    .filter { level -> list.any { it.level == level } && list.filter { it.level == level }.all { it.target == level } }
+                    .toSet(),
                 steps = stepCounts.map { (key, count) ->
                     val (level, stage) = key
                     val copies = count[0].toInt()

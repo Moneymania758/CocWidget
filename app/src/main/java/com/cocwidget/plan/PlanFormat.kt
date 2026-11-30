@@ -36,13 +36,14 @@ object PlanFormat {
     class LevelChip(val level: Int, val count: Int, val running: Boolean, val maxed: Boolean)
 
     // Lowest level first, so what's furthest behind reads first. [running] holds the levels of the
-    // copies being upgraded, which are also in [levels].
-    fun levelChips(levels: List<Int>, running: List<Int>, max: Int): List<LevelChip> {
+    // copies being upgraded, which are also in [levels]. [maxedBelow] holds levels under [max] that
+    // count as maxed anyway (see Planner.Item).
+    fun levelChips(levels: List<Int>, running: List<Int>, max: Int, maxedBelow: Set<Int> = emptySet()): List<LevelChip> {
         val busy = running.groupingBy { it }.eachCount()
         return levels.groupingBy { it }.eachCount().toSortedMap().flatMap { (level, count) ->
             val upgrading = minOf(busy[level] ?: 0, count)
             listOfNotNull(
-                LevelChip(level, count - upgrading, running = false, maxed = level >= max).takeIf { it.count > 0 },
+                LevelChip(level, count - upgrading, running = false, maxed = level >= max || level in maxedBelow).takeIf { it.count > 0 },
                 LevelChip(level, upgrading, running = true, maxed = false).takeIf { it.count > 0 },
             )
         }

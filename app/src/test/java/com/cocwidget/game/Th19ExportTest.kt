@@ -1,6 +1,8 @@
 package com.cocwidget.game
 
 import com.cocwidget.TestData
+import com.cocwidget.plan.PlanFormat
+import com.cocwidget.plan.Planner.Group
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -69,5 +71,35 @@ class Th19ExportTest {
             assertEquals(name, 0, item.supercharges)
             assertEquals(name, 0L, item.seconds)
         }
+    }
+
+    // Supercell's TH19 notes allow 150 Walls at level 20. This account has 325 at 19, 19 at 11 and 6
+    // at 10, so 150 of the 19s go to 20 (10M each) and everything else to 19 (30.5M from 11, 31M
+    // from 10). Without the limit all 350 would go to 20, 2 billion more.
+    @Test
+    fun only150WallsGoToLevel20() {
+        val walls = plan.group(Group.WALLS)!!
+        assertEquals(mapOf("Gold or Elixir" to 1_500_000_000L + 19 * 30_500_000L + 6 * 31_000_000L), walls.costs)
+        assertEquals(6_444f / 6_800, walls.done, 1e-6f)
+        assertEquals(20, walls.items.single().maxLevel)
+    }
+
+    // With 150 Walls at 20, the other 200 can go no higher, so their level 19 chip is ticked too.
+    // Before that, a 19 chip still has Walls to take to 20, so it isn't.
+    @Test
+    fun wallsAt19AreMaxedOnce150AreAt20() {
+        assertEquals(emptySet<Int>(), plan.group(Group.WALLS)!!.items.single().maxedBelow)
+
+        val root = JSONObject(json)
+        val buildings = root.getJSONArray("buildings")
+        for (i in buildings.length() - 1 downTo 0) if (buildings.getJSONObject(i).getInt("data") == 1000010) buildings.remove(i)
+        buildings.put(JSONObject().put("data", 1000010).put("lvl", 20).put("cnt", 150))
+        buildings.put(JSONObject().put("data", 1000010).put("lvl", 19).put("cnt", 200))
+        val walls = TestData.plan(root.toString(), village.builders).group(Group.WALLS)!!
+        assertEquals(emptyMap<String, Long>(), walls.costs)
+        assertEquals(1f, walls.done, 0f)
+        val item = walls.items.single()
+        assertEquals(setOf(19), item.maxedBelow)
+        assertTrue(PlanFormat.levelChips(item.levels, item.running, item.maxLevel, item.maxedBelow).all { it.maxed })
     }
 }
