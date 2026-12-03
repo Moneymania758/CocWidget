@@ -192,6 +192,8 @@ is maxed. It uses your last import, so import first for an up-to-date answer.
   Gold Pass boost you pick takes its share off builder and lab upgrades.
 - Buildings that merge (two Cannons into a Ricochet Cannon, for example) count as the merged
   building. The copies still to be merged only need the level the merge asks for.
+- At Town Hall 19 only 150 Walls can go to level 20, so the rest are counted to level 19. Once
+  150 are at 20, the Walls at 19 get a tick too.
 
 - From Town Hall 18, buildings on their final level also count the supercharges left, shown as
   a chip such as **+2 supercharges**. Each supercharge opens at a Town Hall set in the game data

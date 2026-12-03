@@ -49,6 +49,11 @@ const BUILDING_GROUPS = {
 const WIKI_LEVELS = {
   1000049: { t: [864000], c: [4000000], h: [9] },
 };
+// Levels only some copies can reach, which ClashKing doesn't record, as { level: copies }. Supercell's
+// TH19 notes (16 Nov 2026): of 350 Walls, up to 150 can go to level 20.
+const LEVEL_LIMITS = {
+  1000010: { 20: 150 },
+};
 // Supercharges ClashKing lists that the game doesn't appear to offer. Plain Wizard Towers aren't on
 // Clash Ninja's list, and TH18 exports with everything else charged show none on them.
 const NO_SUPERCHARGE = new Set([1000011]);
@@ -249,6 +254,7 @@ async function main() {
       const entry = withGameLevels(sourceEntry);
       const item = itemFor(entry, kind, groupFor(category, entry));
       if (WIKI_LEVELS[entry._id]) Object.assign(item, WIKI_LEVELS[entry._id]);
+      if (LEVEL_LIMITS[entry._id]) item.lim = Object.entries(LEVEL_LIMITS[entry._id]).map(([level, copies]) => [Number(level), copies]);
       // The Town Hall lists what each of its levels adds: u[n - 1] is [[id, quantity], ...].
       if (category === 'buildings' && entry._id === TOWN_HALL) {
         item.u = entry.levels.map(level => (level.unlocks || []).map(u => [u._id, u.quantity]));

@@ -2,6 +2,7 @@ package com.cocwidget.guide
 
 import com.cocwidget.TestData
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -185,6 +186,23 @@ class GuideUnitsTest {
         assertEquals(20_000_000L, unit("Inferno Tower").costs.last())
     }
 
+    // TH19 levels the wiki data doesn't have yet. Supercell's notes give the hut's repairs and the
+    // Bats. ClashKing gives the trap and spell figures, and per hit is the fixed share of damage per
+    // second the earlier levels have (X-Bow 0.128, the hut 0.4).
+    @Test
+    fun th19LevelsAreFilledWhereASourceHasThem() {
+        assertEquals(100.0, at("Builder's Hut", "Repairs per second", 9))
+        assertEquals(78.0, at("Builder's Hut", "Damage per hit", 9))
+        assertEquals(29.0, at("Bat Spell", "Bats summoned", 9))
+        assertEquals(1500.0, at("Spring Trap", "Trap damage", 14))
+        assertEquals(400.0, at("Poison Spell", "Damage per second", 13))
+        assertEquals(85.0, at("Healing Spell", "Healing per pulse", 13))
+        assertEquals(34.56, at("X-Bow", "Damage per hit", 14)!!, 1e-9)
+        // No source has these yet, so they stay empty rather than guessed.
+        assertNull(at("Headhunter", "Slows movement", 5))
+        assertNull(at("Multi-Archer Tower", "Damage per hit", 5))
+    }
+
     // The two sources mean different things by its damage, and the peak is what matters when attacking.
     @Test
     fun theInfernoTowerShowsItsPeakAndItsMultiTargetDamage() {
@@ -316,8 +334,9 @@ class GuideUnitsTest {
         assertEquals(6.0, last(chart(unit("Freeze Spell").charts, "Lasts")))
         assertEquals(29.0, last(chart(unit("Earthquake Spell").charts, "Damage to buildings")))
         assertEquals(380.0, at("Poison Spell", "Damage per second", 12))
-        // Spell effects come only from the wiki's data, which has nothing yet for TH19's level 13.
-        assertEquals(null, at("Poison Spell", "Damage per second", 13))
+        // ClashKing's damage is the Poison's most per second, so it fills the level the wiki lacks
+        // (see th19LevelsAreFilledWhereASourceHasThem) and isn't shown as a fact of its own.
+        assertFalse(unit("Poison Spell").stats.any { it.name == "Spell damage" })
     }
 
     @Test

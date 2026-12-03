@@ -39,6 +39,8 @@ class GameItem(
     // Blacksmith).
     val hero: Int = 0,
     val epic: Boolean = false,
+    // Levels only some copies can reach, as level to how many: 150 of TH19's 350 Walls at 20.
+    val levelLimits: Map<Int, Int> = emptyMap(),
 ) {
     // [resource] first, then the others a level costs, leaving out ones it doesn't need.
     fun costsToReach(level: Int): Map<String, Long> = buildMap {
@@ -116,6 +118,7 @@ object GameData {
                 },
                 hero = entry.optInt("o"),
                 epic = entry.optInt("e") == 1,
+                levelLimits = entry.optJSONArray("lim")?.let(::levelLimits).orEmpty(),
             )
         }
         return map
@@ -128,6 +131,9 @@ object GameData {
             source.getInt(0) to source.getInt(1)
         })
     }
+
+    private fun levelLimits(pairs: JSONArray): Map<Int, Int> =
+        (0 until pairs.length()).associate { pairs.getJSONArray(it).let { pair -> pair.getInt(0) to pair.getInt(1) } }
 
     private fun unlocks(levels: JSONArray): List<Map<Int, Int>> = (0 until levels.length()).map { level ->
         val pairs = levels.getJSONArray(level)

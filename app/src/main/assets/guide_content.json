@@ -3715,7 +3715,7 @@
         {
           "name": "Ruin Witch",
           "level": "hard",
-          "about": "Supercell put Ruin Witch attacks at about 76% three-stars, against a 53% average. That was before October's nerf to her Ruin Knights, so it may flatter her. Throwers were also cut in September.",
+          "about": "Supercell put Ruin Witch attacks at about 76% three-stars, against a 53% average. That was before October's nerf to her Ruin Knights, so it may flatter her. Throwers were also cut in September. Since TH19, the Warden's Rage Gem no longer boosts the Ruin Witches themselves.",
           "steps": [
             "Ask your clan for Earthquakes. Walk the Duke to the defences, then cast one and fire his Rocket Backpack.",
             "Use your other Earthquakes and all your Lightning on what the Backpack weakened.",
@@ -3795,7 +3795,8 @@
             "L",
             "C",
             "T",
-            "WD"
+            "WD",
+            "S19"
           ]
         }
       ]
@@ -4515,7 +4516,8 @@
         "beware": [
           "Dropped too early she stands idle, and near defences she dies before making Knights.",
           "She ignores wall rubble and rubble behind walls, so open the compartment first.",
-          "Spring Traps can throw Knights since October."
+          "Spring Traps can throw Knights since October.",
+          "Since the TH19 update, Rage Gem and other boosts that only add damage do nothing for her."
         ],
         "with": [
           "Thrower",
@@ -4527,7 +4529,8 @@
           "TRAU",
           "C",
           "L",
-          "TRRM"
+          "TRRM",
+          "S19"
         ]
       },
       "Root Rider": {
@@ -5845,7 +5848,9 @@
         ],
         "beware": [
           "Heroes, pets and troops that go for buildings get a smaller speed boost: +2 to +4, against +5 to +8.",
-          "It opens with Spell Factory level 10, at Town Hall 17."
+          "It opens with Spell Factory level 10, at Town Hall 17.",
+          "Its speed does not add to Rage or Haste, and its protection does not add to Heroic Torch or Eternal Tome. The strongest of each counts.",
+          "Siege Machines and Totems get nothing from it."
         ],
         "src": [
           "S19"
@@ -9392,7 +9397,7 @@
       "short": "Extra upgrade stages for a building already at its final level.",
       "means": [
         "When a building is fully upgraded at Town Hall 18 or higher, you can spend a builder and resources on small extra boosts. A defence usually gets two stages, each adding a bit of damage or health. They are cheaper and smaller than a normal upgrade.",
-        "They do not last forever. When Supercell releases a new level for that building, its supercharges reset. For an attacker, it means a top level defence can be a little stronger than its level suggests."
+        "They do not last forever. When Supercell releases a new level for that building, its supercharges reset. For an attacker, it means a top level defence can be a little stronger than its level suggests. The TH19 update took them off some buildings for good, such as Air Defenses, X-Bows and Builder's Huts."
       ],
       "example": "",
       "aliases": [
@@ -9407,13 +9412,14 @@
       ],
       "units": [
         "Inferno Tower",
-        "Air Defense",
         "Monolith",
-        "Builder's Hut"
+        "Firespitter",
+        "Super Wizard Tower"
       ],
       "src": [
         "NS2",
-        "MS"
+        "MS",
+        "S19"
       ]
     },
     {
@@ -9674,7 +9680,8 @@
         "GBS",
         "SRK",
         "GBA",
-        "TRSC"
+        "TRSC",
+        "S19"
       ],
       "example": "A strong week in Ranked moves you up a League, where the attacks get harder and the bonuses grow.",
       "term": "League",
@@ -9683,7 +9690,7 @@
       "means": [
         "Ranked players are sorted into named tiers such as Titan, Dragon and Electro, with Legend at the top. At the end of a Tournament, the best in your group promote and the weakest demote.",
         "Each Town Hall has a floor, the lowest League it can sit in while you stay active. If you stop playing Ranked for some weeks, you slowly drop towards it.",
-        "Your League helps set your League Bonus and Star Bonus, which you earn in regular Battles as well as Ranked. So climbing pays off beyond trophies.",
+        "Your League sets your League Bonus, which you earn in regular Battles as well as Ranked. So climbing pays off beyond trophies. The Star Bonus no longer depends on it: since the TH19 update it goes by your Town Hall.",
         "Legend League has three tiers, and all three use Battle Modifiers. CWL has its own separate ladder of leagues."
       ],
       "aliases": [
@@ -9692,7 +9699,6 @@
         "Legend League",
         "Legend Leagues",
         "League Bonus",
-        "Star Bonus",
         "League floor",
         "Legend I",
         "Legend II",
@@ -10460,18 +10466,20 @@
       ]
     },
     "Life Gem": {
-      "tip": "Passive aura that adds health to nearby troops. Best with sturdy troops rather than small swarms, usually beside the Eternal Tome.",
+      "tip": "Passive aura that adds health to nearby troops. Best with sturdy troops rather than small swarms, usually beside the Eternal Tome. Since the TH19 update it covers 260 housing of troops at most.",
       "src": [
         "WD",
         "SJAN",
-        "SEQB"
+        "SEQB",
+        "S19"
       ]
     },
     "Rage Gem": {
-      "tip": "Passive aura that adds damage to nearby troops. Pick it for smash attacks, but do not count on it adding to a Rage Spell.",
+      "tip": "Passive aura that adds damage to nearby troops. Pick it for smash attacks, but do not count on it adding to a Rage Spell. Since the TH19 update it covers 260 housing of troops at most, and no longer boosts Ruin Witches.",
       "src": [
         "WD",
-        "BHEQ"
+        "BHEQ",
+        "S19"
       ]
     },
     "Healing Tome": {
@@ -10552,10 +10560,11 @@
       ]
     },
     "Frost Flake": {
-      "tip": "Freezes several of the nearest defences for a few seconds. Useful support for the army, but it adds no damage to her charge.",
+      "tip": "Freezes several of the nearest defences for a few seconds. Since the TH19 update it also adds damage to her own attacks, up to 84 a second.",
       "src": [
         "WD",
-        "BHEQ"
+        "BHEQ",
+        "S19"
       ]
     },
     "Fire Heart": {
