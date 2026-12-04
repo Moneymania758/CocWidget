@@ -32,4 +32,19 @@
     <style name="WidgetChip" parent="WidgetViewButton">
         <item name="android:visibility">gone</item>
     </style>
+
+    <!-- Text on a thick bar row. The renderer sets its colour. -->
+    <style name="WidgetThickText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/text</item>
+    </style>
+
+    <!-- Classic's thick rows: white text with the shadow it had before 3.0, to lift it off the green. -->
+    <style name="WidgetThickText.Shadowed">
+        <item name="android:shadowColor">@color/text_shadow</item>
+        <item name="android:shadowDy">2</item>
+        <item name="android:shadowRadius">1</item>
+    </style>
 </resources>

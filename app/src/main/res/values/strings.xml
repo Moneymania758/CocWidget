@@ -138,6 +138,11 @@
     <string name="widget_style_timeline_hint">Everything in finish order, in a list that scrolls. The next one ticks.</string>
     <string name="widget_style_pages">Pages</string>
     <string name="widget_style_pages_hint">Every timer ticks. Arrows flip through them.</string>
+    <string name="widget_bar_title">Bars</string>
+    <string name="widget_bar_thin">Thin</string>
+    <string name="widget_bar_thin_hint">A line under each name.</string>
+    <string name="widget_bar_thick">Thick</string>
+    <string name="widget_bar_thick_hint">Each row fills up behind its text, as before 3.0.</string>
     <string name="widget_theme_title">Widget colours</string>
     <string name="widget_theme_classic">Classic</string>
     <string name="widget_theme_dark">Dark</string>

@@ -587,8 +587,8 @@ object WidgetRenderer {
         }
     }
 
-    // The colours one widget is drawn in, read once per draw.
-    internal class Ink(context: Context, val theme: WidgetTheme) {
+    // The colours one widget is drawn in, read once per draw, and how thick its rows' bars are.
+    internal class Ink(context: Context, val theme: WidgetTheme, val barStyle: WidgetBar = WidgetBar.THIN) {
         private val dayContext = withNight(context, false)
         private val nightContext = withNight(context, true)
         private val nowContext = context
@@ -602,6 +602,8 @@ object WidgetRenderer {
         val helper = tone(theme.helper)
         val track = tone(theme.track)
         val bar = tone(theme.bar)
+        val thickBar = tone(theme.thickBar)
+        val thickTrack = tone(theme.thickTrack)
         // Behind a Timeline row's text: faint enough for the text to read in every theme.
         val fill = bar.faded(ROW_FILL_ALPHA)
 
@@ -626,7 +628,7 @@ object WidgetRenderer {
     internal fun build(context: Context, widgetId: Int, tag: String?, village: Village?, now: Long, perPage: Int = DEFAULT_PER_PAGE): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget)
         val style = Store.widgetStyle(context, widgetId)
-        val ink = Ink(context, Store.widgetTheme(context, widgetId))
+        val ink = Ink(context, Store.widgetTheme(context, widgetId), Store.widgetBar(context, widgetId))
         paint(context, views, ink)
         views.setOnClickPendingIntent(R.id.sync, activityIntent(context, SyncActivity::class.java, 0))
         // Only the open button opens the app, so a tap meant for a fold, a page or the account chip
@@ -1226,17 +1228,35 @@ object WidgetRenderer {
         return Icons.path(Upgrade(section, building, "building", "home", 2, 0, null, false))
     }
 
+    // A thick row's bar fills the row behind its text, so the finish time there takes the text's
+    // colour, which the theme's thick colours are picked to read against. So does Done, which sits
+    // on a full bar, except in Classic, where it stays gold on the green as it was before 3.0.
     private fun row(context: Context, village: Village, upgrade: Upgrade, now: Long, ink: Ink): RemoteViews {
-        val row = RemoteViews(context.packageName, R.layout.widget_row)
+        val thick = ink.barStyle == WidgetBar.THICK
+        val layout = when {
+            !thick -> R.layout.widget_row
+            ink.theme == WidgetTheme.CLASSIC -> R.layout.widget_row_thick_classic
+            else -> R.layout.widget_row_thick
+        }
+        val row = RemoteViews(context.packageName, layout)
         row.setTextViewText(R.id.name, upgradeName(upgrade))
         row.setInk(R.id.name, ink.text)
         row.setInk(R.id.days, ink.text)
-        row.setInk(R.id.finish, ink.dim)
-        row.setInk(R.id.done, ink.accent)
+        row.setInk(R.id.finish, if (thick) ink.text else ink.dim)
+        row.setInk(R.id.done, if (layout == R.layout.widget_row_thick) ink.text else ink.accent)
         row.setViewVisibility(R.id.goblin, if (upgrade.extra) View.VISIBLE else View.GONE)
         row.setProgressBar(R.id.bar, 1000, (village.progress(upgrade, now) * 1000).toInt(), false)
-        row.setTint(R.id.bar, "setProgressTintList", ink.bar)
-        row.setTint(R.id.bar, "setProgressBackgroundTintList", ink.track)
+        when {
+            !thick -> {
+                row.setTint(R.id.bar, "setProgressTintList", ink.bar)
+                row.setTint(R.id.bar, "setProgressBackgroundTintList", ink.track)
+            }
+            // A tint would flatten Classic's gradient.
+            layout == R.layout.widget_row_thick -> {
+                row.setTint(R.id.bar, "setProgressTintList", ink.thickBar)
+                row.setTint(R.id.bar, "setProgressBackgroundTintList", ink.thickTrack)
+            }
+        }
 
         val icon = Icons.load(context, upgrade)
         if (icon != null) row.setImageViewBitmap(R.id.icon, icon) else row.setImageViewResource(R.id.icon, R.drawable.ic_placeholder)

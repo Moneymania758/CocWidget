@@ -14,6 +14,8 @@
     <color name="w_dark_helper">#6CCBFF</color>
     <color name="w_dark_track">#30353E</color>
     <color name="w_dark_bar">#7BD144</color>
+    <!-- A thick bar sits behind the row's text, so it is darker than the thin one. -->
+    <color name="w_dark_bar_thick">#357A22</color>
 
     <color name="w_light_panel">#FFFFFF</color>
     <color name="w_light_surface">#F3EEE6</color>
@@ -38,4 +40,8 @@
     <color name="w_you_helper">#1E5F87</color>
     <color name="w_you_track">@android:color/system_accent2_200</color>
     <color name="w_you_bar">@android:color/system_accent1_500</color>
+    <!-- Thick bars sit behind the row's text: well lighter than the text by day and well darker in
+         dark mode, on a track far enough from the bar for the progress to show. -->
+    <color name="w_you_bar_thick">@android:color/system_accent1_400</color>
+    <color name="w_you_track_thick">@android:color/system_accent2_200</color>
 </resources>

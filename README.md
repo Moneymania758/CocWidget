@@ -151,7 +151,9 @@ screen, **Widgets**, **Clash Timers**, **Events**). It works without an imported
   working on. Timers already account for the hour they're working.
 - **Helpers ready in 19:56:32** at the bottom counts down to your helpers' next work day. It
   turns orange as **Helpers ready** when you can give them a new job.
-- The **green bar** is how far through the upgrade you are.
+- The **green bar** is how far through the upgrade you are. On a Sections or Pages widget you can
+  pick **Thick** bars, which fill each row behind its text as the widget did before 3.0: place the
+  widget, or open its settings from your launcher, and pick under **Bars**.
 - The **timer** counts down live. **Done** means it has finished.
 - **All upgrades ›** at the bottom opens the app, which lists everything, however little of the widget fits on your home screen.
 - **▾** after a section title means it's open. **▸ 4** means it's folded, with 4 upgrades hidden.

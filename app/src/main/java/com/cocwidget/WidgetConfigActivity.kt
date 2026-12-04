@@ -7,12 +7,13 @@ import android.content.Intent
 import android.os.Bundle
 import com.cocwidget.store.Store
 import com.cocwidget.ui.Skin
+import com.cocwidget.widget.WidgetBar
 import com.cocwidget.widget.WidgetStyle
 import com.cocwidget.widget.WidgetTheme
 
 // Invisible screen the launcher opens when a widget is placed, and from the widget's settings
 // later. It asks which account the widget shows (with two or more), then for the big widget which
-// layout, then which colours. With three or more accounts a tap on the widget's account chip opens
+// layout and, for Sections or Pages, how thick the bars are, then which colours. With three or more accounts a tap on the widget's account chip opens
 // it too, and then it asks only for the account.
 class WidgetConfigActivity : Activity() {
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
@@ -20,6 +21,7 @@ class WidgetConfigActivity : Activity() {
     // The answers so far. Nothing is saved until the last one, so backing out part way changes nothing.
     private var account: String? = null
     private var style: WidgetStyle? = null
+    private var bar: WidgetBar? = null
     private var theme: WidgetTheme? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -77,6 +79,22 @@ class WidgetConfigActivity : Activity() {
             .setSingleChoiceItems(names, styles.indexOf(Store.widgetStyle(this, widgetId))) { dialog, which ->
                 dialog.dismiss()
                 style = styles[which]
+                // Timeline's rows already fill behind their text, so bars are only asked for the others.
+                if (styles[which] == WidgetStyle.TIMELINE) askTheme() else askBar()
+            }
+            .setOnCancelListener { finish() }
+            .show()
+            .setCanceledOnTouchOutside(false)
+    }
+
+    private fun askBar() {
+        val bars = WidgetBar.entries
+        val names = bars.map { getString(it.label) + "\n" + getString(it.hint) }.toTypedArray()
+        AlertDialog.Builder(this, skin.dialogTheme)
+            .setTitle(R.string.widget_bar_title)
+            .setSingleChoiceItems(names, bars.indexOf(Store.widgetBar(this, widgetId))) { dialog, which ->
+                dialog.dismiss()
+                bar = bars[which]
                 askTheme()
             }
             .setOnCancelListener { finish() }
@@ -101,6 +119,7 @@ class WidgetConfigActivity : Activity() {
     private fun done() {
         account?.let { Store.setWidgetAccount(this, widgetId, it) }
         style?.let { Store.setWidgetStyle(this, widgetId, it) }
+        bar?.let { Store.setWidgetBar(this, widgetId, it) }
         theme?.let { Store.setWidgetTheme(this, widgetId, it) }
         VillageWidget.requestRefresh(this)
         setResult(RESULT_OK, result())

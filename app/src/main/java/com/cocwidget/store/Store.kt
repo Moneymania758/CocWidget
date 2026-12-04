@@ -15,6 +15,7 @@ import com.cocwidget.game.Village
 import com.cocwidget.game.VillageParser
 import com.cocwidget.plan.Bedtime
 import com.cocwidget.widget.AlertKind
+import com.cocwidget.widget.WidgetBar
 import com.cocwidget.widget.WidgetStyle
 import com.cocwidget.widget.WidgetTheme
 import com.cocwidget.widget.WidgetView
@@ -32,6 +33,8 @@ object Store {
     // A widget's layout and colours, by WidgetStyle and WidgetTheme key, and a Pages widget's page.
     private const val KEY_WIDGET_STYLE = "widget_style_"
     private const val KEY_WIDGET_THEME = "widget_theme_"
+    // A Sections or Pages widget's bars, by WidgetBar key.
+    private const val KEY_WIDGET_BAR = "widget_bar_"
     private const val KEY_WIDGET_PAGE = "widget_page_"
     private const val KEY_LAST_UPDATE_CHECK = "last_update_check"
     private const val KEY_LATEST_VERSION = "latest_version"
@@ -177,6 +180,7 @@ object Store {
         for (id in widgetIds) {
             editor.remove(KEY_WIDGET + id).remove(KEY_WIDGET_HIDDEN_EVENTS + id)
                 .remove(KEY_WIDGET_STYLE + id).remove(KEY_WIDGET_THEME + id).remove(KEY_WIDGET_PAGE + id)
+                .remove(KEY_WIDGET_BAR + id)
         }
         editor.apply()
     }
@@ -195,6 +199,14 @@ object Store {
 
     fun setWidgetTheme(context: Context, widgetId: Int, theme: WidgetTheme) {
         prefs(context).edit().putString(KEY_WIDGET_THEME + widgetId, theme.key).apply()
+    }
+
+    // A widget's bars. One placed before there was a choice keeps the thin ones it had.
+    fun widgetBar(context: Context, widgetId: Int): WidgetBar =
+        WidgetBar.of(prefs(context).getString(KEY_WIDGET_BAR + widgetId, null)) ?: WidgetBar.THIN
+
+    fun setWidgetBar(context: Context, widgetId: Int, bar: WidgetBar) {
+        prefs(context).edit().putString(KEY_WIDGET_BAR + widgetId, bar.key).apply()
     }
 
     // The page a Pages widget is on, from 0. The widget keeps it in range as rows come and go.

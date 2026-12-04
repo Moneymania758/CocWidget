@@ -41,4 +41,18 @@ class WidgetLayoutTest {
         assertEquals(3, listRows.size)
         for (layout in listRows) assertFalse("${layout.name} has a Chronometer", "<Chronometer" in layout.readText())
     }
+
+    // Classic's thick row is the other thick row with its own bar and shadowed text. The renderer
+    // fills both the same way, so they hold the same views in the same order, and every row
+    // layout has what the renderer sets.
+    @Test
+    fun theThickRowsMatchAndHoldWhatTheRendererSets() {
+        fun views(name: String) = Regex("""<(\w+)\s+android:id="@\+id/(\w+)"""")
+            .findAll(File("src/main/res/layout/$name").readText()).map { it.groupValues[1] to it.groupValues[2] }.toList()
+        assertEquals(views("widget_row_thick.xml"), views("widget_row_thick_classic.xml"))
+        val ids = setOf("bar", "icon", "goblin", "helper", "name", "finish", "clock", "days", "timer", "done")
+        for (name in listOf("widget_row.xml", "widget_row_thick.xml")) {
+            assertEquals(name, ids, views(name).map { it.second }.toSet())
+        }
+    }
 }
