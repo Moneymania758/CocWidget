@@ -124,6 +124,10 @@ class WidgetEditTest {
         val started = shadowOf(app).nextStartedActivity
         assertEquals(EventsWidgetConfigActivity::class.java.name, started.component?.className)
         assertEquals(id, started.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1))
+        // Straight to the events: the colours are on the editor already.
+        org.robolectric.Robolectric.buildActivity(EventsWidgetConfigActivity::class.java, started).setup()
+        val dialog = ShadowAlertDialog.getLatestAlertDialog() as AlertDialog
+        assertEquals(com.cocwidget.events.EventKind.entries.size, dialog.listView.adapter.count)
     }
 
     // Use this look on every widget goes only to widgets of the same kind.
@@ -148,6 +152,30 @@ class WidgetEditTest {
     fun settingsSaysHowToAddOneWithNone() {
         val settings = Screens.open<SettingsActivity>()
         assertTrue(app.getString(R.string.widgets_none) in Screens.texts(Screens.root(settings)))
+    }
+
+    // A list drawn in the app stays empty on a phone, so the preview draws a list's rows without
+    // one. Found on an API 37 emulator: Timeline and Accounts previews showed no rows.
+    private fun previewRows(id: Int, list: Int, rows: Int): Int {
+        val preview = described(root(editor(id)), app.getString(R.string.widget_edit_preview))
+        assertFalse("the list isn't drawn", Screens.showing(preview, list))
+        assertTrue(Screens.showing(preview, rows))
+        return preview.findViewById<android.view.ViewGroup>(rows).childCount
+    }
+
+    @Test
+    fun theTimelinePreviewShowsItsRows() {
+        val id = placed()
+        Store.setWidgetStyle(app, id, WidgetStyle.TIMELINE)
+        assertTrue(previewRows(id, R.id.timeline_list, R.id.rows) > 1)
+    }
+
+    @Test
+    fun theAccountsPreviewShowsItsRows() {
+        Store.saveExport(app, TestData.th18ExportJson())
+        Store.saveExport(app, TestData.th19ExportJson())
+        val id = shadowOf(AppWidgetManager.getInstance(app)).createWidget(com.cocwidget.AccountsWidget::class.java, R.layout.widget_accounts)
+        assertEquals(2, previewRows(id, R.id.accounts_list, R.id.accounts_rows))
     }
 
     // The preview is the widget itself, and a tap on it reaches none of its buttons.
@@ -190,6 +218,9 @@ class WidgetEditTest {
         assertTrue(switchFor(root(activity), WidgetPart.OPEN).isEnabled)
         switchFor(root(activity), WidgetPart.ALL_UPGRADES).performClick()
         assertFalse(switchFor(root(activity), WidgetPart.OPEN).isEnabled)
+        // It looks locked, not just stuck.
+        assertTrue(switchFor(root(activity), WidgetPart.OPEN).alpha < 1f)
+        assertEquals(1f, switchFor(root(activity), WidgetPart.ALL_UPGRADES).alpha)
         assertTrue(layout(id).isOn(WidgetPart.OPEN))
     }
 

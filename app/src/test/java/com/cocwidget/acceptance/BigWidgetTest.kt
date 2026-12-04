@@ -70,6 +70,15 @@ class BigWidgetTest {
         }
     }
 
+    // At the largest font the export line wrapped a word a line down the footer and took the whole
+    // height, so no upgrade showed (API 37 emulator, font scale 2.0). It keeps to two lines.
+    @Test
+    fun theExportLineCantPushTheRowsOut() {
+        val footer = show(TestData.exportJson()).root.findViewById<TextView>(R.id.footer)
+        assertEquals(2, footer.maxLines)
+        assertEquals(android.text.TextUtils.TruncateAt.END, footer.ellipsize)
+    }
+
     // A Xiaomi launcher reported far less than the widget's real height, so the widget said "+3 more"
     // with nothing left to show. Nothing it says may depend on the height a launcher reports.
     @Test

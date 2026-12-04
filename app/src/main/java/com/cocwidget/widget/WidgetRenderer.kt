@@ -240,7 +240,9 @@ object WidgetRenderer {
 
     // The Accounts widget: a row per account, those with something idle first, then by which
     // finishes soonest. An account whose export can't be read comes last, saying so.
-    internal fun buildAccounts(context: Context, widgetId: Int, now: Long): RemoteViews {
+    // [inline] puts the rows in a plain column, not the list, for the editor's preview: a list drawn
+    // in the app (RemoteViews.apply) stays empty on a phone.
+    internal fun buildAccounts(context: Context, widgetId: Int, now: Long, inline: Boolean = false): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_accounts)
         val ink = Ink(context, Store.widgetTheme(context, widgetId))
         views.setInt(R.id.accounts_root, "setBackgroundResource", ink.theme.panel)
@@ -265,6 +267,13 @@ object WidgetRenderer {
             return views
         }
         views.setViewVisibility(R.id.accounts_empty, View.GONE)
+        if (inline) {
+            views.setViewVisibility(R.id.accounts_list, View.GONE)
+            views.setViewVisibility(R.id.accounts_rows, View.VISIBLE)
+            views.removeAllViews(R.id.accounts_rows)
+            accounts.forEach { (tag, village) -> views.addView(R.id.accounts_rows, accountRow(context, tag, village, now, ink)) }
+            return views
+        }
         views.setViewVisibility(R.id.accounts_list, View.VISIBLE)
         // A tap on a row opens the app on that account: the row fills in the account.
         views.setPendingIntentTemplate(R.id.accounts_list, PendingIntent.getActivity(
@@ -652,7 +661,8 @@ object WidgetRenderer {
         if (tone.day == tone.night) append(text, ForegroundColorSpan(tone.now), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) else append(text)
 
     // [perPage] is how many rows a Pages widget shows at once, for the height this is drawn for.
-    internal fun build(context: Context, widgetId: Int, tag: String?, village: Village?, now: Long, perPage: Int = DEFAULT_PER_PAGE): RemoteViews {
+    // [inline] draws a Timeline's list as plain rows, for the editor's preview (see buildAccounts).
+    internal fun build(context: Context, widgetId: Int, tag: String?, village: Village?, now: Long, perPage: Int = DEFAULT_PER_PAGE, inline: Boolean = false): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget)
         val style = Store.widgetStyle(context, widgetId)
         val layout = Store.widgetLayout(context, widgetId)
@@ -695,7 +705,7 @@ object WidgetRenderer {
         placeParts(views, layout) { part -> drawPart(context, part, Drawing(widgetId, tag, shown, view, style, update, ink)) }
         when (style) {
             WidgetStyle.SECTIONS -> showSections(context, views, shown, view, ink)
-            WidgetStyle.TIMELINE -> showTimeline(context, views, shown, view, ink)
+            WidgetStyle.TIMELINE -> showTimeline(context, views, shown, view, ink, inline)
             WidgetStyle.PAGES -> showPage(context, views, shown, view, ink, perPage)
         }
         return views
@@ -875,16 +885,21 @@ object WidgetRenderer {
     // Timeline: the next to finish on a card that ticks, then everything else in a list that
     // scrolls. The list holds no countdowns, as they stop inside a scrolling list on One UI. Its
     // times are text, and the widget is redrawn each minute while a Timeline is on the home screen.
-    private fun showTimeline(context: Context, views: RemoteViews, shown: Shown, view: WidgetView, ink: Ink) {
+    private fun showTimeline(context: Context, views: RemoteViews, shown: Shown, view: WidgetView, ink: Ink, inline: Boolean) {
         val village = shown.village
         val now = shown.now
-        views.setViewVisibility(R.id.rows, View.GONE)
         val items = timelineItems(village, view, now)
         val next = items.filterIsInstance<UpNext.Item.Running>().firstOrNull { it.atMillis > now }
         if (next != null) showHero(context, views, village, next.upgrade, now, ink)
+        val rows = timelineRows(context, village, items.filter { it !== next }, now, ink)
+        if (inline) {
+            for (row in rows) views.addView(R.id.rows, row)
+            return
+        }
+        views.setViewVisibility(R.id.rows, View.GONE)
         views.setViewVisibility(R.id.timeline_list, View.VISIBLE)
         val list = RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(2).setHasStableIds(false)
-        timelineRows(context, village, items.filter { it !== next }, now, ink).forEachIndexed { index, row -> list.addItem(index.toLong(), row) }
+        rows.forEachIndexed { index, row -> list.addItem(index.toLong(), row) }
         views.setRemoteAdapter(R.id.timeline_list, list.build())
     }
 

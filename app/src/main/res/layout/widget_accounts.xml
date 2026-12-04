@@ -64,4 +64,14 @@
         android:divider="@null"
         android:scrollbars="none"
         android:visibility="gone" />
+
+    <!-- The same rows without a list, for the editor's preview: a list drawn in the app stays empty. -->
+    <LinearLayout
+        android:id="@+id/accounts_rows"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="6dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:visibility="gone" />
 </LinearLayout>

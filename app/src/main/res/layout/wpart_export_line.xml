@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- When the export was taken (WidgetPart.EXPORT_LINE). It takes the width its line leaves. -->
+<!-- When the export was taken (WidgetPart.EXPORT_LINE). It takes the width its line leaves, and two
+     lines at most, so a large font can't push the rows out. -->
 <TextView
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/footer"
     android:layout_width="0dp"
     android:layout_height="wrap_content"
     android:layout_weight="1"
+    android:ellipsize="end"
     android:gravity="end"
+    android:maxLines="2"
     android:textColor="@color/text_dim"
     android:textSize="11sp" />

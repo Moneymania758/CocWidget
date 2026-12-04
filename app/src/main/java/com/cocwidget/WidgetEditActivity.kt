@@ -64,7 +64,9 @@ class WidgetEditActivity : Screen() {
         }
         if (kind == WidgetKind.EVENTS) {
             content.addView(ui.button(getString(R.string.widget_edit_events), null, primary = false) {
-                startActivity(Intent(this, EventsWidgetConfigActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
+                startActivity(Intent(this, EventsWidgetConfigActivity::class.java)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+                    .putExtra(EventsWidgetConfigActivity.EXTRA_EVENTS_ONLY, true))
             }, ui.matchWidth(22))
         }
         content.addView(ui.button(getString(R.string.widget_edit_reset), null, primary = false) {
@@ -99,8 +101,9 @@ class WidgetEditActivity : Screen() {
     }
 
     // The widget as the launcher would draw it, a phone's width. A big widget is about two thirds
-    // of a phone's height, and the small one at its wide size. It's a picture only: its taps are
-    // kept from reaching its buttons, and a scroll still moves the screen.
+    // of a phone's height, and the small one at its wide size. A list is drawn as plain rows, as one
+    // drawn in the app stays empty. It's a picture only: its taps are kept from reaching its
+    // buttons, and a scroll still moves the screen.
     private fun preview(): View {
         val tag = Store.widgetAccount(this, widgetId)
         val village = tag?.let { Store.village(this, it) }
@@ -115,11 +118,11 @@ class WidgetEditActivity : Screen() {
                 val perPage = village?.let { v ->
                     WidgetRenderer.pageSizes(v, now, Store.widgetLayout(this, widgetId)).lastOrNull { it.first <= heightDp }?.second
                 } ?: 1
-                WidgetRenderer.build(this, widgetId, tag, village, now, perPage)
+                WidgetRenderer.build(this, widgetId, tag, village, now, perPage, inline = true)
             }
             WidgetKind.SMALL -> WidgetRenderer.buildNext(this, widgetId, tag, village, now, WidgetRenderer.NextSize.UP_NEXT)
             WidgetKind.EVENTS -> WidgetRenderer.buildEvents(this, widgetId, now, EventDates.current(this))
-            WidgetKind.ACCOUNTS -> WidgetRenderer.buildAccounts(this, widgetId, now)
+            WidgetKind.ACCOUNTS -> WidgetRenderer.buildAccounts(this, widgetId, now, inline = true)
         }
         val widget = views.apply(this, FrameLayout(this))
         widget.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
@@ -140,6 +143,8 @@ class WidgetEditActivity : Screen() {
             addView(ui.text(label, 13f, if (chosen) ui.skin.text else ui.skin.dim, bold = chosen).apply {
                 gravity = Gravity.CENTER
                 maxLines = 2
+                // At the largest font a long word shrinks to fit rather than split.
+                setAutoSizeTextTypeUniformWithConfiguration(9, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
                 minimumHeight = ui.dp(48)
                 setPadding(ui.dp(4), ui.dp(8), ui.dp(4), ui.dp(8))
                 background = ui.rounded(ui.skin.chip, 10f, if (chosen) ui.skin.accent else ui.skin.divider, if (chosen) 2f else 1f)
@@ -200,6 +205,8 @@ class WidgetEditActivity : Screen() {
             isChecked = on
             // The last way into the app can't go.
             isEnabled = !on || layout.canSwitchOff(config, part)
+            // Its tints have no look for disabled, so it's faded to show it won't move.
+            alpha = if (isEnabled) 1f else LOCKED_ALPHA
             val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
             thumbTintList = ColorStateList(states, intArrayOf(ui.skin.accent, ui.skin.dim))
             trackTintList = ColorStateList(states, intArrayOf(ui.skin.accent, ui.skin.divider))
@@ -258,5 +265,6 @@ class WidgetEditActivity : Screen() {
         private const val PREVIEW_HEIGHT_DP = 420
         private const val SMALL_PREVIEW_HEIGHT_DP = 200
         private const val LIST_PREVIEW_HEIGHT_DP = 300
+        private const val LOCKED_ALPHA = 0.4f
     }
 }

@@ -29,11 +29,12 @@ class EventsWidgetConfigActivity : Activity() {
             return
         }
 
-        if (fromEditChip) pickEvents() else askTheme()
+        if (eventsOnly) pickEvents() else askTheme()
     }
 
-    // The Edit chip's intent carries the widget in its data. The launcher's doesn't.
-    private val fromEditChip get() = intent.data?.scheme == "cocwidget"
+    // The Edit chip's intent carries the widget in its data. The launcher's doesn't. The widget
+    // editor has its own colours, so it asks for the events only.
+    private val eventsOnly get() = intent.data?.scheme == "cocwidget" || intent.getBooleanExtra(EXTRA_EVENTS_ONLY, false)
 
     private fun askTheme() {
         val themes = WidgetTheme.entries
@@ -76,4 +77,8 @@ class EventsWidgetConfigActivity : Activity() {
     }
 
     private fun result() = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+
+    companion object {
+        const val EXTRA_EVENTS_ONLY = "events_only"
+    }
 }
