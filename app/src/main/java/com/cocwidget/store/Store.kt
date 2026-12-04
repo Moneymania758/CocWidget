@@ -17,7 +17,9 @@ import com.cocwidget.plan.Bedtime
 import com.cocwidget.widget.AlertKind
 import com.cocwidget.widget.WidgetBar
 import com.cocwidget.widget.WidgetLayout
+import com.cocwidget.widget.WidgetKind
 import com.cocwidget.widget.WidgetPartsConfig
+import com.cocwidget.widget.WidgetPartsFile
 import com.cocwidget.widget.WidgetStyle
 import com.cocwidget.widget.WidgetTheme
 import com.cocwidget.widget.WidgetView
@@ -207,15 +209,16 @@ object Store {
 
     // A widget's bars. One with none picked has widget_parts.json's default, the thin ones it had.
     fun widgetBar(context: Context, widgetId: Int): WidgetBar =
-        WidgetBar.of(prefs(context).getString(KEY_WIDGET_BAR + widgetId, null)) ?: WidgetPartsConfig.of(context).defaultBar
+        WidgetBar.of(prefs(context).getString(KEY_WIDGET_BAR + widgetId, null)) ?: WidgetPartsFile.of(context).defaultBar
 
     fun setWidgetBar(context: Context, widgetId: Int, bar: WidgetBar) {
         prefs(context).edit().putString(KEY_WIDGET_BAR + widgetId, bar.key).apply()
     }
 
-    // A big widget's parts. One with nothing saved has widget_parts.json's defaults.
-    fun widgetLayout(context: Context, widgetId: Int): WidgetLayout =
-        WidgetLayout.fromJson(prefs(context).getString(KEY_WIDGET_LAYOUT + widgetId, null), WidgetPartsConfig.of(context))
+    // A widget's parts, read with its [kind]'s part of widget_parts.json. One with nothing saved has
+    // that file's defaults.
+    fun widgetLayout(context: Context, widgetId: Int, kind: WidgetKind = WidgetKind.BIG): WidgetLayout =
+        WidgetLayout.fromJson(prefs(context).getString(KEY_WIDGET_LAYOUT + widgetId, null), WidgetPartsConfig.of(context, kind))
 
     fun setWidgetLayout(context: Context, widgetId: Int, layout: WidgetLayout) {
         prefs(context).edit().putString(KEY_WIDGET_LAYOUT + widgetId, layout.toJson()).apply()

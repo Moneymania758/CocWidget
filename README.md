@@ -177,8 +177,11 @@ shows shorter times than the game does. The widget's times are when the upgrades
 
 ## Customise the widget
 
-Open the app, tap the gear at the top right and pick a widget under **Widgets**. The widget shows at
-the top as it looks now, and each change shows there and on your home screen straight away.
+Open the app, tap the gear at the top right and pick a widget under **Widgets**. Every widget on
+your home screen is listed there, big and small. The widget shows at the top as it looks now, and
+each change shows there and on your home screen straight away.
+
+For the big widget:
 
 - **Layout**: Sections, Timeline or Pages.
 - **Bars**: Thin, or Thick, which fills each row behind its text as before 3.0. Sections and Pages
@@ -191,7 +194,16 @@ the top as it looks now, and each change shows there and on your home screen str
   them back where they started. **Use this look on every widget** copies it to your other big
   widgets, and each keeps its own account.
 
-The small Next to finish widget isn't in this list yet. Its colours are still in its own settings.
+The other widgets have **Colours** and an on/off switch for each of their parts:
+
+- **Next to finish**: What's idle, Potions, The three after (the next three to finish, on the wide
+  size) and Finish times (above the timer, on the wide size). The one-line size always shows the
+  next to finish and what's idle.
+- **Events**: the Title, Edit and Show hidden buttons. **Pick events** below the switches picks the
+  events, as Edit does.
+- **Accounts**: the Title and the Open button. A tap anywhere on the widget still opens the app.
+
+**Use this look on every widget** copies to the other widgets of the same kind only.
 
 ## Time to max
 
@@ -446,7 +458,10 @@ For updates, questions and chat with other players, join the
   they start in. Each widget saves its own placement (`WidgetLayout`). A part added later joins a
   saved layout where the file says, and Open or All upgrades always stays on. To add a part: an
   entry in the file and in `WidgetPart`, a `wpart_<key>.xml` layout, and what it draws in
-  `WidgetRenderer.drawPart`. The tests fail if any of those is missing.
+  `WidgetRenderer.drawPart`. The tests fail if any of those is missing. The same file lists the
+  small, Events and Accounts widgets' parts, under their own keys. Those parts don't move: each has
+  the one slot `fixed`, no layout of its own, and is drawn on or off by its widget's build function
+  in `WidgetRenderer`.
 - Boosts: the export's `boosts` block gives seconds left. `builder_boost`, `lab_boost` and
   `pet_boost` are the potions (Builder 10x, Research 24x, Pet 24x). `builder_consumable` is a
   Builder Bite (2x) and `lab_consumable` a Study Soup (4x, for the lab and the Pet House). Work
@@ -552,8 +567,8 @@ Widget rendering itself can only be checked on a phone.
 Tests in the `acceptance` package open the real screens and widget views with Robolectric, without a phone:
 every guide, troop and spell page in every theme, taps, level picking, rotation and a synced village. They cover
 what happens, not how it looks, so layout on a device and launchers still need a person. The one exception is
-`WidgetLookTest`, which writes down where each view of the big widget sits, its size, text, colour and bar, in
-every layout and theme, and compares it with the copies in `app/src/test/resources/widget_look`. To accept a
+`WidgetLookTest`, which writes down where each view of a widget sits, its size, text, colour and bar, for the big
+widget in every layout and theme and for the small, Events and Accounts widgets, and compares it with the copies in `app/src/test/resources/widget_look`. To accept a
 change to the widget's look on purpose, delete the copies it names, run it once to write new ones, and read them. Robolectric downloads its
 Android runtime on the first run, which takes a few minutes.
 

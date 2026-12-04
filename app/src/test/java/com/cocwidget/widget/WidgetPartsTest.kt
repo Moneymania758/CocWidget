@@ -9,21 +9,53 @@ import java.io.File
 
 // widget_parts.json and the rules for a widget's saved layout.
 class WidgetPartsTest {
-    private val shipped = WidgetPartsConfig.parse(File("src/main/assets/widget_parts.json").readText())
+    private val file = WidgetPartsFile.parse(File("src/main/assets/widget_parts.json").readText())
+    private val shipped = file.config(WidgetKind.BIG)
 
     private fun keys(layout: WidgetLayout, slot: Slot) = layout.shown(slot).map { it.key }
 
-    // The file as shipped: every part the code draws, each starting where it fits.
+    // The file as shipped: every part the code draws, for every kind of widget, each starting
+    // where it fits.
     @Test
     fun theShippedFileCoversEveryPart() {
-        assertEquals(WidgetPart.entries.toSet(), shipped.specs.map { it.part }.toSet())
-        for (spec in shipped.specs) assertTrue(spec.part.key, spec.slot in spec.slots)
-        assertEquals(WidgetBar.THIN, shipped.defaultBar)
+        for (kind in WidgetKind.entries) {
+            val config = file.config(kind)
+            assertEquals(kind.key, kind, config.kind)
+            assertEquals(kind.key, WidgetPart.of(kind).toSet(), config.specs.map { it.part }.toSet())
+            for (spec in config.specs) assertTrue(spec.part.key, spec.slot in spec.slots)
+        }
+        assertEquals(WidgetPart.entries.toSet(), WidgetKind.entries.flatMap { WidgetPart.of(it) }.toSet())
+        assertEquals(WidgetBar.THIN, file.defaultBar)
         assertEquals(listOf(listOf(WidgetPart.OPEN, WidgetPart.ALL_UPGRADES)), shipped.oneOf)
     }
 
-    // A part drawn on rows has no layout of its own and can't move. Every other part has a layout
-    // and never sits in a row.
+    // Only the big widget's parts move. The others' parts each have one place, no layout of their
+    // own, and start on, so a widget already placed looks as it did.
+    @Test
+    fun theSmallerWidgetsPartsAreFixedAndOn() {
+        for (kind in WidgetKind.entries - WidgetKind.BIG) {
+            for (spec in file.config(kind).specs) {
+                assertEquals(spec.part.key, setOf(Slot.FIXED), spec.slots)
+                assertNull(spec.part.key, spec.part.layout)
+                assertTrue(spec.part.key, spec.on)
+            }
+            assertEquals(kind.key, emptyList<List<WidgetPart>>(), file.config(kind).oneOf)
+        }
+        for (spec in shipped.specs) assertFalse(spec.part.key, Slot.FIXED in spec.slots)
+    }
+
+    // A saved layout is read with its own kind's parts: a key another kind uses means that kind's part.
+    @Test
+    fun aKeyMeansThePartOfItsOwnKind() {
+        val small = file.config(WidgetKind.SMALL)
+        val layout = WidgetLayout.of(small, listOf(Triple("idle_chips", "fixed", false), Triple("import", "header", true)))
+        assertFalse(layout.isOn(WidgetPart.NEXT_IDLE_CHIPS))
+        assertEquals(WidgetPart.of(WidgetKind.SMALL).toSet(), layout.placements.map { it.part }.toSet())
+        assertEquals(layout, WidgetLayout.fromJson(layout.toJson(), small))
+    }
+
+    // A part drawn on rows has no layout of its own and can't move. Every other part of the big
+    // widget has a layout and never sits in a row.
     @Test
     fun rowPartsAndSlotPartsDontMix() {
         for (spec in shipped.specs) {
@@ -79,7 +111,7 @@ class WidgetPartsTest {
     fun aNewPartJoinsASavedLayoutAsTheFileSays() {
         val json = File("src/main/assets/widget_parts.json").readText()
             .replace("""{ "key": "helpers", "slots": ["top", "bottom"], "slot": "bottom", "on": true }""", """{ "key": "helpers", "slots": ["top", "bottom"], "slot": "top", "on": false }""")
-        val config = WidgetPartsConfig.parse(json)
+        val config = WidgetPartsFile.parse(json).config(WidgetKind.BIG)
         // Saved before helpers existed: everything else, in its own order.
         val saved = WidgetLayout.defaults(shipped).placements.filter { it.part != WidgetPart.HELPERS }.reversed()
             .map { Triple(it.part.key, it.slot.key, it.on) }
@@ -106,7 +138,7 @@ class WidgetPartsTest {
         assertEquals(Slot.HEADER, layout.slotOf(WidgetPart.IMPORT))
         assertEquals(Slot.FOOTER, layout.slotOf(WidgetPart.OPEN))
         assertTrue(layout.isOn(WidgetPart.OPEN))
-        assertEquals(WidgetPart.entries.size, layout.placements.size)
+        assertEquals(WidgetPart.of(WidgetKind.BIG).size, layout.placements.size)
     }
 
     // There's always a way into the app: with Open and All upgrades both off, Open comes back.
@@ -169,10 +201,15 @@ class WidgetPartsTest {
             "a row part elsewhere too" to good.replace(""""slots": ["row"]""", """"slots": ["row", "top"]"""),
             "unknown bars" to good.replace(""""default": "thin"""", """"default": "chunky""""),
             "oneOf naming no part" to good.replace("""["open", "all_upgrades"]""", """["open", "all_the_upgrades"]"""),
+            "an unknown widget" to good.replace(""""accounts": {""", """"tiny": {}, "accounts": {"""),
+            "a widget left out" to org.json.JSONObject(good).apply { getJSONObject("widgets").remove("events") }.toString(),
+            "another kind's part" to good.replace("""{ "key": "edit", "slots": ["fixed"]""", """{ "key": "import", "slots": ["fixed"]"""),
+            "a big part that's fixed" to good.replace("""{ "key": "import", "slots": ["header"], "slot": "header"""", """{ "key": "import", "slots": ["fixed"], "slot": "fixed""""),
+            "a small part with a slot" to good.replace("""{ "key": "up_next", "slots": ["fixed"], "slot": "fixed"""", """{ "key": "up_next", "slots": ["top"], "slot": "top""""),
         )
         for ((what, json) in broken) {
             assertTrue("$what: the test's edit didn't apply", json != good)
-            val failed = runCatching { WidgetPartsConfig.parse(json) }.exceptionOrNull()
+            val failed = runCatching { WidgetPartsFile.parse(json) }.exceptionOrNull()
             assertTrue("$what parsed", failed is IllegalArgumentException)
         }
     }

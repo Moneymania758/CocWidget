@@ -7,6 +7,9 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import android.widget.Switch
+import com.cocwidget.EventsWidget
+import com.cocwidget.EventsWidgetConfigActivity
+import com.cocwidget.NextWidget
 import com.cocwidget.R
 import com.cocwidget.SettingsActivity
 import com.cocwidget.TestData
@@ -15,6 +18,7 @@ import com.cocwidget.WidgetEditActivity
 import com.cocwidget.store.Store
 import com.cocwidget.widget.Slot
 import com.cocwidget.widget.WidgetBar
+import com.cocwidget.widget.WidgetKind
 import com.cocwidget.widget.WidgetLayout
 import com.cocwidget.widget.WidgetPart
 import com.cocwidget.widget.WidgetPartsConfig
@@ -60,19 +64,84 @@ class WidgetEditTest {
 
     private fun layout(id: Int): WidgetLayout = Store.widgetLayout(app, id)
 
+    private fun smallWidget(tag: String): Int {
+        val id = shadowOf(AppWidgetManager.getInstance(app)).createWidget(NextWidget::class.java, R.layout.widget_next)
+        Store.setWidgetAccount(app, id, tag)
+        return id
+    }
+
+    private fun eventsWidget(): Int = shadowOf(AppWidgetManager.getInstance(app)).createWidget(EventsWidget::class.java, R.layout.widget_events)
+
     @Test
     fun settingsListsEachWidgetAndOpensItsEditor() {
         val tag = Store.saveExport(app, TestData.th18ExportJson())
         widget(tag)
         val second = widget(tag)
+        smallWidget(tag)
+        eventsWidget()
         val settings = Screens.open<SettingsActivity>()
         val texts = Screens.texts(Screens.root(settings))
-        val rows = texts.filter { it.startsWith("Widget ") && "Sections" in it && "Classic" in it }
-        assertEquals(texts.toString(), 2, rows.size)
+        val rows = texts.filter { it.startsWith("Upgrades ") && "Sections" in it && "Classic" in it }
+        assertEquals(texts.toString(), listOf("Upgrades 1: ", "Upgrades 2: "), rows.map { it.substringBefore(": ") + ": " })
+        val label = Store.label(app, tag)
+        assertTrue(texts.toString(), "Next to finish: $label · Classic" in texts)
+        assertTrue(texts.toString(), "Events: Classic" in texts)
         Screens.tappable(Screens.root(settings), rows[1])!!.performClick()
         val started = shadowOf(app).nextStartedActivity
         assertEquals(WidgetEditActivity::class.java.name, started.component?.className)
         assertEquals(second, started.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1))
+    }
+
+    // The small widget has colours and parts, without a big widget's layout, bars or Classic button.
+    @Test
+    fun theSmallWidgetsEditorSwitchesItsParts() {
+        val id = smallWidget(Store.saveExport(app, TestData.th18ExportJson()))
+        val activity = editor(id)
+        val texts = Screens.texts(root(activity))
+        assertFalse(app.getString(R.string.widget_edit_layout) in texts)
+        assertNull(Screens.tappable(root(activity), app.getString(WidgetBar.THICK.label)))
+        assertNull(Screens.tappable(root(activity), app.getString(R.string.widget_edit_classic)))
+        assertTrue(Screens.tappable(root(activity), app.getString(WidgetTheme.DARK.label)) != null)
+        // A fixed part has no arrows and nowhere else to go.
+        val name = app.getString(WidgetPart.NEXT_UP_NEXT.label)
+        assertTrue(Screens.all(root(activity)).none { it.contentDescription?.toString() == app.getString(R.string.widget_edit_move_up, name) })
+        assertTrue(Screens.all(root(activity)).none { it.contentDescription?.toString() == app.getString(R.string.widget_edit_where, name) })
+
+        assertTrue(Screens.showing(root(activity), R.id.next_more))
+        switchFor(root(activity), WidgetPart.NEXT_UP_NEXT).performClick()
+        assertFalse(Store.widgetLayout(app, id, WidgetKind.SMALL).isOn(WidgetPart.NEXT_UP_NEXT))
+        assertFalse(Screens.showing(root(activity), R.id.next_more))
+    }
+
+    @Test
+    fun theEventsWidgetsEditorPicksItsEvents() {
+        val id = eventsWidget()
+        val activity = editor(id)
+        assertTrue(Screens.showing(root(activity), R.id.events_edit))
+        switchFor(root(activity), WidgetPart.EVENTS_EDIT).performClick()
+        assertFalse(Screens.showing(root(activity), R.id.events_edit))
+        Screens.tappable(root(activity), app.getString(R.string.widget_edit_events))!!.performClick()
+        val started = shadowOf(app).nextStartedActivity
+        assertEquals(EventsWidgetConfigActivity::class.java.name, started.component?.className)
+        assertEquals(id, started.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1))
+    }
+
+    // Use this look on every widget goes only to widgets of the same kind.
+    @Test
+    fun theLookGoesOnlyToTheSameKind() {
+        val tag = Store.saveExport(app, TestData.th18ExportJson())
+        val big = widget(tag)
+        val id = smallWidget(tag)
+        val other = smallWidget(tag)
+        val smallConfig = WidgetPartsConfig.of(app, WidgetKind.SMALL)
+        Store.setWidgetTheme(app, id, WidgetTheme.DARK)
+        Store.setWidgetLayout(app, id, Store.widgetLayout(app, id, WidgetKind.SMALL).switched(smallConfig, WidgetPart.NEXT_BOOSTS, false))
+        val activity = editor(id)
+        Screens.tappable(root(activity), app.getString(R.string.widget_edit_all))!!.performClick()
+        assertEquals(WidgetTheme.DARK, Store.widgetTheme(app, other))
+        assertFalse(Store.widgetLayout(app, other, WidgetKind.SMALL).isOn(WidgetPart.NEXT_BOOSTS))
+        assertEquals(WidgetTheme.CLASSIC, Store.widgetTheme(app, big))
+        assertEquals(WidgetLayout.defaults(config), layout(big))
     }
 
     @Test

@@ -23,6 +23,7 @@ import com.cocwidget.WidgetEditActivity
 import com.cocwidget.events.EventKind
 import com.cocwidget.events.EventReminders
 import com.cocwidget.store.Store
+import com.cocwidget.widget.WidgetKind
 import com.cocwidget.widget.AlertKind
 
 // The Settings screen's cards. [nameDrafts] holds names typed but not saved, by account, so they
@@ -39,23 +40,23 @@ class SettingsCard(
     // Each big widget on the home screen, which opens its editor. Numbered when there's more than
     // one, as two can show the same account.
     fun widgets(): View = ui.card(0).apply {
-        val placed = WidgetEditActivity.placed(activity)
+        val placed = WidgetKind.entries.flatMap { kind -> kind.placed(activity).map { kind to it } }
         if (placed.isEmpty()) {
             addView(ui.text(activity.getString(R.string.widgets_none), 14f, ui.skin.dim).apply {
                 setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14))
             })
             return@apply
         }
-        for ((index, id) in placed.withIndex()) {
+        for ((index, entry) in placed.withIndex()) {
+            val (kind, id) = entry
             if (index > 0) addView(ui.divider())
-            val account = Store.widgetAccount(activity, id)?.let { Store.label(activity, it) } ?: activity.getString(R.string.widgets_no_account)
-            val line = activity.getString(
-                R.string.widgets_row,
-                account,
-                activity.getString(Store.widgetStyle(activity, id).label),
-                activity.getString(Store.widgetTheme(activity, id).label),
-            )
-            val text = if (placed.size > 1) activity.getString(R.string.widgets_numbered, index + 1, line) else line
+            val ofKind = placed.filter { it.first == kind }
+            val name = activity.getString(kind.label)
+            val text = if (ofKind.size > 1) {
+                activity.getString(R.string.widgets_kind_numbered, name, ofKind.indexOf(entry) + 1, widgetLine(kind, id))
+            } else {
+                activity.getString(R.string.widgets_kind, name, widgetLine(kind, id))
+            }
             addView(LinearLayout(activity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -67,6 +68,17 @@ class SettingsCard(
                     activity.startActivity(Intent(activity, WidgetEditActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
                 }
             })
+        }
+    }
+
+    // What sets one widget apart: its account where it has one, a big widget's layout, and its colours.
+    private fun widgetLine(kind: WidgetKind, id: Int): String {
+        val theme = activity.getString(Store.widgetTheme(activity, id).label)
+        val account = { Store.widgetAccount(activity, id)?.let { Store.label(activity, it) } ?: activity.getString(R.string.widgets_no_account) }
+        return when (kind) {
+            WidgetKind.BIG -> activity.getString(R.string.widgets_row, account(), activity.getString(Store.widgetStyle(activity, id).label), theme)
+            WidgetKind.SMALL -> activity.getString(R.string.widgets_pair, account(), theme)
+            else -> theme
         }
     }
 

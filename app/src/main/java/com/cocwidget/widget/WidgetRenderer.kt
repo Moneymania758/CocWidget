@@ -247,6 +247,13 @@ object WidgetRenderer {
         views.setInk(R.id.accounts_title, ink.accent)
         views.setTint(R.id.accounts_open, "setImageTintList", ink.text)
         views.setInk(R.id.accounts_empty, ink.dim)
+        // As on the Events widget: a title that's off keeps its room, and with both off there's no header.
+        val layout = Store.widgetLayout(context, widgetId, WidgetKind.ACCOUNTS)
+        val title = layout.isOn(WidgetPart.ACCOUNTS_TITLE)
+        val open = layout.isOn(WidgetPart.ACCOUNTS_OPEN)
+        views.setViewVisibility(R.id.accounts_header, if (title || open) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.accounts_title, if (title) View.VISIBLE else View.INVISIBLE)
+        views.setViewVisibility(R.id.accounts_open, if (open) View.VISIBLE else View.GONE)
         views.setOnClickPendingIntent(R.id.accounts_root, openAppIntent(context, widgetId, null))
         views.setOnClickPendingIntent(R.id.accounts_open, openAppIntent(context, widgetId, null))
 
@@ -403,9 +410,11 @@ object WidgetRenderer {
     }
 
     // Up next and Glance: a header like the big widget's, with its own open button, so a tap on
-    // the account chip can't open the app by accident.
+    // the account chip can't open the app by accident. Each part the widget's layout has off is
+    // hidden, and each that's on is shown, as an update lands on top of the last one.
     private fun buildNextCard(context: Context, widgetId: Int, tag: String?, village: Village?, now: Long, size: NextSize): RemoteViews {
         val ink = Ink(context, Store.widgetTheme(context, widgetId))
+        val layout = Store.widgetLayout(context, widgetId, WidgetKind.SMALL)
         val views = RemoteViews(context.packageName, if (size == NextSize.GLANCE) R.layout.widget_next_glance else R.layout.widget_next_upnext)
         views.setInt(R.id.widget_root, "setBackgroundResource", ink.theme.panel)
         views.setInt(R.id.open, "setBackgroundResource", ink.theme.chip)
@@ -419,6 +428,9 @@ object WidgetRenderer {
         views.removeAllViews(R.id.boosts)
         views.setViewVisibility(R.id.boosts, View.GONE)
         views.setViewVisibility(R.id.goblin, View.GONE)
+        val upNext = layout.isOn(WidgetPart.NEXT_UP_NEXT)
+        views.setViewVisibility(R.id.next_more, if (upNext) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.next_label, if (layout.isOn(WidgetPart.NEXT_FINISH_TIME)) View.VISIBLE else View.GONE)
         if (tag == null || village == null) {
             views.setTextViewText(R.id.title, context.getString(R.string.app_name))
             showTitleSwitch(context, views, widgetId, tag, ink)
@@ -434,8 +446,12 @@ object WidgetRenderer {
         views.setTextViewText(R.id.title, Store.label(context, tag))
         showTitleSwitch(context, views, widgetId, tag, ink)
         showTownHall(context, views, tag, village)
-        showChips(context, views, widgetId, tag, village, now, ink)
-        showBoosts(context, views, village, WidgetView.ALL, now, ink)
+        if (layout.isOn(WidgetPart.NEXT_IDLE_CHIPS)) {
+            showChips(context, views, widgetId, tag, village, now, ink)
+        } else {
+            for (id in listOf(R.id.chips, R.id.chip_1, R.id.chip_2, R.id.chip_3)) views.setViewVisibility(id, View.GONE)
+        }
+        if (layout.isOn(WidgetPart.NEXT_BOOSTS)) showBoosts(context, views, village, WidgetView.ALL, now, ink)
 
         val running = village.upgrades.filter { village.endMillis(it) > now }.sortedBy { village.endMillis(it) }
         val next = running.firstOrNull()
@@ -450,7 +466,7 @@ object WidgetRenderer {
         views.setViewVisibility(R.id.icon, View.VISIBLE)
         showNext(context, views, village, next, now)
         views.setTextViewText(R.id.next_label, context.getString(R.string.widget_next_at, finishText(context, village.endMillis(next), now)))
-        if (size == NextSize.UP_NEXT) {
+        if (size == NextSize.UP_NEXT && upNext) {
             for (upgrade in running.drop(1).take(3)) {
                 val more = RemoteViews(context.packageName, R.layout.widget_next_more)
                 val icon = Icons.load(context, upgrade)?.let { Bitmap.createScaledBitmap(it, LIST_ICON_PX, LIST_ICON_PX, true) }
@@ -493,11 +509,18 @@ object WidgetRenderer {
         }
         views.setInk(R.id.events_empty, ink.dim)
         // Set both ways: a resize lands on top of the views already on screen, so a tall widget that
-        // was short would otherwise keep the header hidden.
-        views.setViewVisibility(R.id.events_header, if (short) View.GONE else View.VISIBLE)
+        // was short would otherwise keep the header hidden. A title that's off keeps its room, so
+        // Edit stays at the end. With both off there's no header.
+        val layout = Store.widgetLayout(context, widgetId, WidgetKind.EVENTS)
+        val title = layout.isOn(WidgetPart.EVENTS_TITLE)
+        val edit = layout.isOn(WidgetPart.EVENTS_EDIT)
+        val header = !short && (title || edit)
+        views.setViewVisibility(R.id.events_header, if (header) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.events_title, if (title) View.VISIBLE else View.INVISIBLE)
+        views.setViewVisibility(R.id.events_edit, if (edit) View.VISIBLE else View.GONE)
         val padding = dp(context, if (short) 8 else 12)
         views.setViewPadding(R.id.events_root, padding, padding, padding, padding)
-        views.setViewLayoutMargin(R.id.event_rows, RemoteViews.MARGIN_TOP, if (short) 0f else 8f, TypedValue.COMPLEX_UNIT_DIP)
+        views.setViewLayoutMargin(R.id.event_rows, RemoteViews.MARGIN_TOP, if (header) 8f else 0f, TypedValue.COMPLEX_UNIT_DIP)
         views.setOnClickPendingIntent(R.id.events_root, openAppIntent(context, widgetId, null))
         views.setOnClickPendingIntent(R.id.events_edit, PendingIntent.getActivity(
             context,
@@ -514,7 +537,7 @@ object WidgetRenderer {
         val hidden = Store.hiddenEvents(context, widgetId)
         val missing = EventSchedule.countdowns(now, dates).count { it.kind in hidden }
         val countdowns = shownEvents(context, widgetId, now, dates)
-        if (missing == 0 || (short && countdowns.isNotEmpty())) {
+        if (missing == 0 || (short && countdowns.isNotEmpty()) || !layout.isOn(WidgetPart.EVENTS_RESET)) {
             views.setViewVisibility(R.id.events_reset, View.GONE)
         } else {
             views.setViewVisibility(R.id.events_reset, View.VISIBLE)
@@ -1129,7 +1152,7 @@ object WidgetRenderer {
                     Slot.HEADER -> drawn.setViewLayoutMargin(root, RemoteViews.MARGIN_START, gap, TypedValue.COMPLEX_UNIT_DIP)
                     Slot.FOOTER -> if (!part.fills) drawn.setViewLayoutMargin(root, RemoteViews.MARGIN_END, gap, TypedValue.COMPLEX_UNIT_DIP)
                     Slot.TOP, Slot.BOTTOM -> drawn.setViewLayoutMargin(root, RemoteViews.MARGIN_TOP, gap, TypedValue.COMPLEX_UNIT_DIP)
-                    Slot.ROW -> Unit
+                    Slot.ROW, Slot.FIXED -> Unit
                 }
                 views.addView(container, drawn)
             }
@@ -1181,7 +1204,12 @@ object WidgetRenderer {
                 views.setInk(R.id.footer, if (line.stale) ink.idle else ink.dim)
                 true
             }
+            // Drawn on each row.
             WidgetPart.FINISH_TIME -> false
+            // The other kinds' parts, drawn by their own widgets.
+            WidgetPart.NEXT_IDLE_CHIPS, WidgetPart.NEXT_BOOSTS, WidgetPart.NEXT_UP_NEXT, WidgetPart.NEXT_FINISH_TIME,
+            WidgetPart.EVENTS_TITLE, WidgetPart.EVENTS_EDIT, WidgetPart.EVENTS_RESET,
+            WidgetPart.ACCOUNTS_TITLE, WidgetPart.ACCOUNTS_OPEN -> false
         }
         return views.takeIf { drawn }
     }

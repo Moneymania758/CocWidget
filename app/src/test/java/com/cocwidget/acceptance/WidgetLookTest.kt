@@ -6,7 +6,13 @@ import android.view.ViewGroup
 import android.widget.Chronometer
 import android.widget.FrameLayout
 import android.widget.ProgressBar
+import android.widget.RemoteViews
 import android.widget.TextView
+import com.cocwidget.AccountsWidget
+import com.cocwidget.EventsWidget
+import com.cocwidget.NextWidget
+import com.cocwidget.events.EventDates
+import com.cocwidget.events.EventKind
 import com.cocwidget.R
 import com.cocwidget.TestData
 import com.cocwidget.VillageWidget
@@ -59,9 +65,13 @@ class WidgetLookTest {
     private fun lookOf(id: Int, tag: String?, laterMs: Long = 60_000, perPage: Int = 4): String {
         val village = tag?.let { Store.village(app, it) }
         val now = (village?.exportedAtMillis ?: 1_700_000_000_000L) + laterMs
-        val root = WidgetRenderer.build(app, id, tag, village, now, perPage).apply(app, FrameLayout(app))
-        root.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(900, View.MeasureSpec.EXACTLY))
-        root.layout(0, 0, 400, 900)
+        return laidOut(WidgetRenderer.build(app, id, tag, village, now, perPage), 400, 900)
+    }
+
+    private fun laidOut(views: RemoteViews, width: Int, height: Int): String {
+        val root = views.apply(app, FrameLayout(app))
+        root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, width, height)
         return buildString { describe(root, 0, 0, this) }
     }
 
@@ -165,6 +175,42 @@ class WidgetLookTest {
     @Test
     fun noVillageLooksAsBefore() {
         check("empty", lookOf(widget(), null))
+    }
+
+    // The small widget's three sizes, in two themes.
+    @Test
+    fun theSmallWidgetLooksAsBefore() {
+        val tag = Store.saveExport(app, TestData.th18ExportJson())
+        val id = shadowOf(manager).createWidget(NextWidget::class.java, R.layout.widget_next)
+        Store.setWidgetAccount(app, id, tag)
+        val village = Store.village(app, tag)!!
+        val sizes = mapOf(WidgetRenderer.NextSize.STRIP to (300 to 60), WidgetRenderer.NextSize.UP_NEXT to (300 to 200), WidgetRenderer.NextSize.GLANCE to (180 to 180))
+        for (theme in listOf(WidgetTheme.CLASSIC, WidgetTheme.DARK)) {
+            Store.setWidgetTheme(app, id, theme)
+            for ((size, box) in sizes) {
+                val views = WidgetRenderer.buildNext(app, id, tag, village, village.exportedAtMillis + 60_000, size)
+                check("small_${size.name.lowercase()}_${theme.key}", laidOut(views, box.first, box.second))
+            }
+        }
+    }
+
+    // On a Friday with Raid Weekend and Ranked on, with and without a hidden event.
+    @Test
+    fun theEventsWidgetLooksAsBefore() {
+        val id = shadowOf(manager).createWidget(EventsWidget::class.java, R.layout.widget_events)
+        val now = java.time.Instant.parse("2026-11-20T12:00:00Z").toEpochMilli()
+        check("events", laidOut(WidgetRenderer.buildEvents(app, id, now, EventDates.current(app)), 300, 300))
+        Store.setHiddenEvents(app, id, setOf(EventKind.entries.first()))
+        check("events_hiding_one", laidOut(WidgetRenderer.buildEvents(app, id, now, EventDates.current(app)), 300, 300))
+    }
+
+    @Test
+    fun theAccountsWidgetLooksAsBefore() {
+        val first = Store.saveExport(app, TestData.th18ExportJson())
+        Store.saveExport(app, TestData.th19ExportJson())
+        val id = shadowOf(manager).createWidget(AccountsWidget::class.java, R.layout.widget_accounts)
+        val now = Store.village(app, first)!!.exportedAtMillis + 60_000
+        check("accounts", laidOut(WidgetRenderer.buildAccounts(app, id, now), 300, 300))
     }
 
     @Test

@@ -1,0 +1,16 @@
+widget_root LinearLayout @0,0 180x180
+town_hall TextView @10,16 28x28 "18" #fff3f4f6
+title TextView @43,10 95x41 "#TEST0001" #fff3f4f6 tap
+open ImageView @142,16 28x28 tap
+next_body LinearLayout @10,51 160x82
+icon ImageView @10,75 32x32
+timer Chronometer @50,51 5x41 #fff3f4f6
+name TextView @50,92 120x41 "Goblin  → 10" #fff3f4f6
+boosts LinearLayout @10,133 160x45
+boost_chip LinearLayout @10,133 41x45
+boost_icon ImageView @15,147 16x16
+boost_timer Chronometer @34,135 10x41 #fff3f4f6
+boost_chip LinearLayout @55,133 43x45
+boost_icon ImageView @60,147 16x16
+boost_timer Chronometer @79,135 12x41 #fff3f4f6
+chip_1 TextView @10,182 26x47 "All busy" #ff7bd144

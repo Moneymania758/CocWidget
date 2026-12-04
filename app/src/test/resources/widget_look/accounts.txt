@@ -1,0 +1,5 @@
+accounts_root LinearLayout @0,0 300x300 tap
+accounts_header LinearLayout @12,12 276x41
+accounts_title TextView @12,12 248x41 "Accounts" #ffffc93c
+accounts_open ImageView @260,18 28x28 tap
+accounts_list ListView @12,59 276x229

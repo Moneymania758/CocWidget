@@ -1,17 +1,42 @@
 {
-  "version": 1,
+  "version": 2,
   "bars": { "default": "thin" },
-  "oneOf": [["open", "all_upgrades"]],
-  "parts": [
-    { "key": "import", "slots": ["header"], "slot": "header", "on": true },
-    { "key": "open", "slots": ["header", "footer"], "slot": "header", "on": true },
-    { "key": "idle_chips", "slots": ["top", "bottom"], "slot": "top", "on": true },
-    { "key": "views", "slots": ["top", "bottom"], "slot": "top", "on": true },
-    { "key": "boosts", "slots": ["top", "bottom"], "slot": "bottom", "on": true },
-    { "key": "helpers", "slots": ["top", "bottom"], "slot": "bottom", "on": true },
-    { "key": "all_upgrades", "slots": ["footer"], "slot": "footer", "on": true },
-    { "key": "clear_done", "slots": ["header", "footer"], "slot": "footer", "on": true },
-    { "key": "export_line", "slots": ["footer"], "slot": "footer", "on": true },
-    { "key": "finish_time", "slots": ["row"], "slot": "row", "on": true }
-  ]
+  "widgets": {
+    "big": {
+      "oneOf": [["open", "all_upgrades"]],
+      "parts": [
+        { "key": "import", "slots": ["header"], "slot": "header", "on": true },
+        { "key": "open", "slots": ["header", "footer"], "slot": "header", "on": true },
+        { "key": "idle_chips", "slots": ["top", "bottom"], "slot": "top", "on": true },
+        { "key": "views", "slots": ["top", "bottom"], "slot": "top", "on": true },
+        { "key": "boosts", "slots": ["top", "bottom"], "slot": "bottom", "on": true },
+        { "key": "helpers", "slots": ["top", "bottom"], "slot": "bottom", "on": true },
+        { "key": "all_upgrades", "slots": ["footer"], "slot": "footer", "on": true },
+        { "key": "clear_done", "slots": ["header", "footer"], "slot": "footer", "on": true },
+        { "key": "export_line", "slots": ["footer"], "slot": "footer", "on": true },
+        { "key": "finish_time", "slots": ["row"], "slot": "row", "on": true }
+      ]
+    },
+    "small": {
+      "parts": [
+        { "key": "finish_time", "slots": ["fixed"], "slot": "fixed", "on": true },
+        { "key": "up_next", "slots": ["fixed"], "slot": "fixed", "on": true },
+        { "key": "boosts", "slots": ["fixed"], "slot": "fixed", "on": true },
+        { "key": "idle_chips", "slots": ["fixed"], "slot": "fixed", "on": true }
+      ]
+    },
+    "events": {
+      "parts": [
+        { "key": "title", "slots": ["fixed"], "slot": "fixed", "on": true },
+        { "key": "edit", "slots": ["fixed"], "slot": "fixed", "on": true },
+        { "key": "reset", "slots": ["fixed"], "slot": "fixed", "on": true }
+      ]
+    },
+    "accounts": {
+      "parts": [
+        { "key": "title", "slots": ["fixed"], "slot": "fixed", "on": true },
+        { "key": "open", "slots": ["fixed"], "slot": "fixed", "on": true }
+      ]
+    }
+  }
 }

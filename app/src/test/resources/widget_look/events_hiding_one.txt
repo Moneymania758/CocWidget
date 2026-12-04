@@ -1,0 +1,21 @@
+events_root LinearLayout @0,0 300x300 tap
+events_header LinearLayout @12,12 276x47
+events_title TextView @12,15 248x41 "Events" #ffffc93c
+events_edit TextView @266,12 22x47 "Edit" #ffffc93c tap
+event_rows LinearLayout @12,67 276x172
+event_row_bg LinearLayout @12,67 276x34
+event_name TextView @22,67 222x34 "Ranked" #ffffffff
+event_timer Chronometer @252,67 26x34 #ff8ee04a
+event_row_bg LinearLayout @12,105 276x34
+event_name TextView @22,105 219x34 "Legend League" #ffffffff
+event_timer Chronometer @249,105 29x34 #ffe6d6c3
+event_row_bg LinearLayout @12,143 276x34
+event_name TextView @22,143 229x34 "Raid Weekend" #ffffffff
+event_timer Chronometer @259,143 19x34 #ff8ee04a
+event_row_bg LinearLayout @12,181 276x34
+event_name TextView @22,181 219x34 "CWL sign-up" #ffffffff
+event_timer Chronometer @249,181 29x34 #ffe6d6c3
+event_row_bg LinearLayout @12,219 276x34
+event_name TextView @22,219 221x34 "Gold Pass" #ffffffff
+event_timer Chronometer @251,219 27x34 #ff8ee04a
+events_reset TextView @12,241 34x47 "Reset · 1 hidden" #ffffc93c tap

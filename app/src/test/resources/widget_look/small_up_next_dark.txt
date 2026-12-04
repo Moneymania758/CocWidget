@@ -1,0 +1,28 @@
+widget_root LinearLayout @0,0 300x200
+town_hall TextView @12,17 30x30 "18" #fff3f4f6
+title TextView @48,12 9x41 "#TEST0001" #fff3f4f6 tap
+open ImageView @258,17 30x30 tap
+next_body LinearLayout @12,53 276x135
+icon ImageView @12,100 40x40
+next_label TextView @60,59 78x41 "Next · ready 4:57 PM" #ffaeb4be
+timer Chronometer @60,100 5x41 #fff3f4f6
+name TextView @60,141 78x41 "Goblin  → 10" #fff3f4f6
+next_more LinearLayout @148,53 140x135
+more_icon ImageView @148,66 18x18
+more_name TextView @171,55 106x41 "Minion Prince" #fff3f4f6
+more_at TextView @281,55 7x41 "5:05 PM" #ffaeb4be
+more_icon ImageView @148,111 18x18
+more_name TextView @171,100 106x41 "Seeking Air Mine" #fff3f4f6
+more_at TextView @281,100 7x41 "7:00 PM" #ffaeb4be
+more_icon ImageView @148,156 18x18
+more_name TextView @171,145 100x41 "Archer Queen" #fff3f4f6
+more_at TextView @275,145 13x41 "☾ Tue 2:42 AM" #ffaeb4be
+boosts LinearLayout @12,188 276x45
+boost_chip LinearLayout @12,188 41x45
+boost_icon ImageView @17,202 16x16
+boost_timer Chronometer @36,190 10x41 #fff3f4f6
+boost_chip LinearLayout @57,188 43x45
+boost_icon ImageView @62,202 16x16
+boost_timer Chronometer @81,190 12x41 #fff3f4f6
+chips LinearLayout @12,237 276x47
+chip_1 TextView @12,237 26x47 "All busy" #ff7bd144

@@ -2,8 +2,7 @@ package com.cocwidget
 
 import android.app.AlertDialog
 import android.appwidget.AppWidgetManager
-import android.content.ComponentName
-import android.content.Context
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.view.Gravity
 import android.view.MotionEvent
@@ -13,10 +12,12 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.Toast
+import com.cocwidget.events.EventDates
 import com.cocwidget.store.Store
 import com.cocwidget.ui.Screen
 import com.cocwidget.widget.Slot
 import com.cocwidget.widget.WidgetBar
+import com.cocwidget.widget.WidgetKind
 import com.cocwidget.widget.WidgetLayout
 import com.cocwidget.widget.WidgetPart
 import com.cocwidget.widget.WidgetPartsConfig
@@ -24,22 +25,63 @@ import com.cocwidget.widget.WidgetRenderer
 import com.cocwidget.widget.WidgetStyle
 import com.cocwidget.widget.WidgetTheme
 
-// One big widget's look, changed in the app: its layout, bars, colours and where each of its
-// parts sits, with the widget drawn at the top as it looks now. Every change is saved straight
-// away and the widget on the home screen redrawn, so there's nothing to lose by backing out.
+// One widget's look, changed in the app, with the widget drawn at the top as it looks now. A big
+// widget has its layout, bars, colours and where each of its parts sits. The other kinds have
+// their colours and which of their parts are on. Every change is saved straight away and the
+// widget on the home screen redrawn, so there's nothing to lose by backing out.
 class WidgetEditActivity : Screen() {
     private val widgetId get() = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-    private val config get() = WidgetPartsConfig.of(this)
+    private var kind = WidgetKind.BIG
+    private val config get() = WidgetPartsConfig.of(this, kind)
 
     override fun build() {
         content.addView(backHeader(R.string.widget_edit_title))
-        if (widgetId !in placed(this)) {
+        kind = WidgetKind.ofWidget(this, widgetId) ?: run {
             addNote(getString(R.string.widget_edit_gone), 15f)
             return
         }
-        val style = Store.widgetStyle(this, widgetId)
         content.addView(preview(), ui.matchWidth(12))
+        if (kind == WidgetKind.BIG) bigChoices()
+        addSection(R.string.widget_edit_colours)
+        content.addView(choices(WidgetTheme.entries.map { getString(it.label) }, Store.widgetTheme(this, widgetId).ordinal) {
+            Store.setWidgetTheme(this, widgetId, WidgetTheme.entries[it])
+            changed()
+        }, ui.matchWidth(8))
 
+        addSection(R.string.widget_edit_parts)
+        content.addView(partsCard(Store.widgetLayout(this, widgetId, kind)), ui.matchWidth(8))
+        addNote(getString(if (kind == WidgetKind.BIG) R.string.widget_edit_parts_note else R.string.widget_edit_parts_note_plain))
+        if (kind == WidgetKind.SMALL) addNote(getString(R.string.widget_edit_small_note))
+
+        if (kind == WidgetKind.BIG) {
+            content.addView(ui.button(getString(R.string.widget_edit_classic), null, primary = false) {
+                Store.setWidgetStyle(this, widgetId, WidgetStyle.SECTIONS)
+                Store.setWidgetTheme(this, widgetId, WidgetTheme.CLASSIC)
+                Store.setWidgetBar(this, widgetId, WidgetBar.THICK)
+                changed()
+            }, ui.matchWidth(22))
+            addNote(getString(R.string.widget_edit_classic_detail))
+        }
+        if (kind == WidgetKind.EVENTS) {
+            content.addView(ui.button(getString(R.string.widget_edit_events), null, primary = false) {
+                startActivity(Intent(this, EventsWidgetConfigActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
+            }, ui.matchWidth(22))
+        }
+        content.addView(ui.button(getString(R.string.widget_edit_reset), null, primary = false) {
+            Store.setWidgetLayout(this, widgetId, WidgetLayout.defaults(config))
+            changed()
+        }, ui.matchWidth(12))
+        if (kind.placed(this).size > 1) {
+            content.addView(ui.button(getString(R.string.widget_edit_all), null, primary = false) {
+                copyToEveryWidget()
+                Toast.makeText(this, R.string.widget_edit_all_done, Toast.LENGTH_SHORT).show()
+            }, ui.matchWidth(12))
+        }
+    }
+
+    // A big widget's layout and bars.
+    private fun bigChoices() {
+        val style = Store.widgetStyle(this, widgetId)
         addSection(R.string.widget_edit_layout)
         content.addView(choices(WidgetStyle.entries.map { getString(it.label) }, style.ordinal) {
             Store.setWidgetStyle(this, widgetId, WidgetStyle.entries[it])
@@ -54,47 +96,32 @@ class WidgetEditActivity : Screen() {
                 changed()
             }, ui.matchWidth(8))
         }
-        addSection(R.string.widget_edit_colours)
-        content.addView(choices(WidgetTheme.entries.map { getString(it.label) }, Store.widgetTheme(this, widgetId).ordinal) {
-            Store.setWidgetTheme(this, widgetId, WidgetTheme.entries[it])
-            changed()
-        }, ui.matchWidth(8))
-
-        addSection(R.string.widget_edit_parts)
-        content.addView(partsCard(Store.widgetLayout(this, widgetId)), ui.matchWidth(8))
-        addNote(getString(R.string.widget_edit_parts_note))
-
-        content.addView(ui.button(getString(R.string.widget_edit_classic), null, primary = false) {
-            Store.setWidgetStyle(this, widgetId, WidgetStyle.SECTIONS)
-            Store.setWidgetTheme(this, widgetId, WidgetTheme.CLASSIC)
-            Store.setWidgetBar(this, widgetId, WidgetBar.THICK)
-            changed()
-        }, ui.matchWidth(22))
-        addNote(getString(R.string.widget_edit_classic_detail))
-        content.addView(ui.button(getString(R.string.widget_edit_reset), null, primary = false) {
-            Store.setWidgetLayout(this, widgetId, WidgetLayout.defaults(config))
-            changed()
-        }, ui.matchWidth(12))
-        if (placed(this).size > 1) {
-            content.addView(ui.button(getString(R.string.widget_edit_all), null, primary = false) {
-                copyToEveryWidget()
-                Toast.makeText(this, R.string.widget_edit_all_done, Toast.LENGTH_SHORT).show()
-            }, ui.matchWidth(12))
-        }
     }
 
-    // The widget as the launcher would draw it, a phone's width and about two thirds of its
-    // height. It's a picture only: its taps are kept from reaching its buttons, and a scroll
-    // still moves the screen.
+    // The widget as the launcher would draw it, a phone's width. A big widget is about two thirds
+    // of a phone's height, and the small one at its wide size. It's a picture only: its taps are
+    // kept from reaching its buttons, and a scroll still moves the screen.
     private fun preview(): View {
         val tag = Store.widgetAccount(this, widgetId)
         val village = tag?.let { Store.village(this, it) }
         val now = System.currentTimeMillis()
-        val heightDp = PREVIEW_HEIGHT_DP
-        val perPage = village?.let { v ->
-            WidgetRenderer.pageSizes(v, now, Store.widgetLayout(this, widgetId)).lastOrNull { it.first <= heightDp }?.second
-        } ?: 1
-        val widget = WidgetRenderer.build(this, widgetId, tag, village, now, perPage).apply(this, FrameLayout(this))
+        val heightDp = when (kind) {
+            WidgetKind.BIG -> PREVIEW_HEIGHT_DP
+            WidgetKind.SMALL -> SMALL_PREVIEW_HEIGHT_DP
+            else -> LIST_PREVIEW_HEIGHT_DP
+        }
+        val views = when (kind) {
+            WidgetKind.BIG -> {
+                val perPage = village?.let { v ->
+                    WidgetRenderer.pageSizes(v, now, Store.widgetLayout(this, widgetId)).lastOrNull { it.first <= heightDp }?.second
+                } ?: 1
+                WidgetRenderer.build(this, widgetId, tag, village, now, perPage)
+            }
+            WidgetKind.SMALL -> WidgetRenderer.buildNext(this, widgetId, tag, village, now, WidgetRenderer.NextSize.UP_NEXT)
+            WidgetKind.EVENTS -> WidgetRenderer.buildEvents(this, widgetId, now, EventDates.current(this))
+            WidgetKind.ACCOUNTS -> WidgetRenderer.buildAccounts(this, widgetId, now)
+        }
+        val widget = views.apply(this, FrameLayout(this))
         widget.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         return object : FrameLayout(this) {
             override fun onInterceptTouchEvent(event: MotionEvent): Boolean = true
@@ -136,8 +163,9 @@ class WidgetEditActivity : Screen() {
                 letterSpacing = 0.06f
                 setPadding(ui.dp(16), ui.dp(14), ui.dp(16), 0)
             })
+            // A fixed part's place can't change, so it has no arrows.
             for ((index, placement) in placements.withIndex()) {
-                addView(partRow(layout, placement.part, placement.on, index, placements.size))
+                addView(partRow(layout, placement.part, placement.on, index, if (slot.onOffOnly) 1 else placements.size))
             }
         }
     }
@@ -210,27 +238,25 @@ class WidgetEditActivity : Screen() {
         show()
     }
 
-    // Layout, bars, colours and parts go to every other big widget. Each keeps its own account.
+    // Colours and parts go to every other widget of this kind, and a big widget's layout and bars
+    // too. Each keeps its own account, and an Events widget its own events.
     private fun copyToEveryWidget() {
-        val style = Store.widgetStyle(this, widgetId)
-        val bar = Store.widgetBar(this, widgetId)
         val theme = Store.widgetTheme(this, widgetId)
-        val layout = Store.widgetLayout(this, widgetId)
-        for (other in placed(this)) {
+        val layout = Store.widgetLayout(this, widgetId, kind)
+        for (other in kind.placed(this)) {
             if (other == widgetId) continue
-            Store.setWidgetStyle(this, other, style)
-            Store.setWidgetBar(this, other, bar)
             Store.setWidgetTheme(this, other, theme)
             Store.setWidgetLayout(this, other, layout)
+            if (kind != WidgetKind.BIG) continue
+            Store.setWidgetStyle(this, other, Store.widgetStyle(this, widgetId))
+            Store.setWidgetBar(this, other, Store.widgetBar(this, widgetId))
         }
         VillageWidget.requestRefresh(this)
     }
 
     companion object {
         private const val PREVIEW_HEIGHT_DP = 420
-
-        // The big widgets on the home screen, in the order the launcher gives.
-        fun placed(context: Context): List<Int> =
-            AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, VillageWidget::class.java)).toList()
+        private const val SMALL_PREVIEW_HEIGHT_DP = 200
+        private const val LIST_PREVIEW_HEIGHT_DP = 300
     }
 }

@@ -1,0 +1,5 @@
+next_root LinearLayout @0,0 300x60 tap
+icon ImageView @14,13 34x34
+name TextView @58,8 217x41 "Goblin  → 10" #fff3f4f6
+status TextView @58,49 217x3 "All 6 builders busy" #ffffc93c
+timer Chronometer @279,9 5x41 #fff3f4f6
