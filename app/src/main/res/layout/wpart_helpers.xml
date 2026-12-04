@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- When the helpers are next ready (WidgetPart.HELPERS). Its slot sets the gap around it. -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/helpers"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal">
+
+    <Chronometer
+        android:id="@+id/helpers_timer"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="@color/helper"
+        android:textSize="11sp" />
+
+    <TextView
+        android:id="@+id/helpers_ready"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-black"
+        android:text="@string/helpers_ready"
+        android:textColor="@color/helper"
+        android:textSize="11sp"
+        android:visibility="gone" />
+</LinearLayout>

@@ -421,6 +421,14 @@ For updates, questions and chat with other players, join the
   Sections fold instead of scrolling. Whole days sit in a separate label because a Chronometer
   can't show them, and an alarm redraws the widget when a day rolls over, an upgrade finishes or
   a boost ends, and at least every 15 minutes.
+- The big widget's movable parts (Import, Open, the idle chips, Home / Builder Base / All, potions,
+  helpers, All upgrades, Clear, the export line and finish times on rows) are listed in
+  `app/src/main/assets/widget_parts.json`: the slots each may go in (header, top, bottom, footer,
+  or row for a detail on every upgrade row), where it starts and whether it starts on, in the order
+  they start in. Each widget saves its own placement (`WidgetLayout`). A part added later joins a
+  saved layout where the file says, and Open or All upgrades always stays on. To add a part: an
+  entry in the file and in `WidgetPart`, a `wpart_<key>.xml` layout, and what it draws in
+  `WidgetRenderer.drawPart`. The tests fail if any of those is missing.
 - Boosts: the export's `boosts` block gives seconds left. `builder_boost`, `lab_boost` and
   `pet_boost` are the potions (Builder 10x, Research 24x, Pet 24x). `builder_consumable` is a
   Builder Bite (2x) and `lab_consumable` a Study Soup (4x, for the lab and the Pet House). Work
@@ -525,7 +533,10 @@ Widget rendering itself can only be checked on a phone.
 
 Tests in the `acceptance` package open the real screens and widget views with Robolectric, without a phone:
 every guide, troop and spell page in every theme, taps, level picking, rotation and a synced village. They cover
-what happens, not how it looks, so layout on a device and launchers still need a person. Robolectric downloads its
+what happens, not how it looks, so layout on a device and launchers still need a person. The one exception is
+`WidgetLookTest`, which writes down where each view of the big widget sits, its size, text, colour and bar, in
+every layout and theme, and compares it with the copies in `app/src/test/resources/widget_look`. To accept a
+change to the widget's look on purpose, delete the copies it names, run it once to write new ones, and read them. Robolectric downloads its
 Android runtime on the first run, which takes a few minutes.
 
 ### Release signing

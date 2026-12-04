@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Clear N done (WidgetPart.CLEAR_DONE). Its slot sets the gap around it. -->
+<TextView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/clear"
+    style="@style/WidgetViewButton"
+    android:textColor="@color/gold" />

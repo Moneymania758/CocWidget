@@ -1,0 +1,40 @@
+widget_root LinearLayout @0,0 400x900
+header LinearLayout @12,12 376x41
+town_hall TextView @12,15 34x34 "18" #ffffffff
+title TextView @52,12 9x41 "#TEST0001" #ffffffff tap
+sync TextView @300,12 48x41 "Import" #ff4a2e10 tap
+open ImageView @354,15 34x34 tap
+chips LinearLayout @12,59 376x47
+chip_1 TextView @12,59 33x47 "5 builders idle" #ffffa640
+chip_2 TextView @51,59 26x47 "Lab idle" #ffffa640
+chip_3 TextView @83,59 27x47 "Pets idle" #ffffa640
+views LinearLayout @12,112 376x47
+view_home TextView @12,112 22x47 "HOME" #ffe6d6c3 tap
+view_builder_base TextView @40,112 30x47 "BUILDER BASE" #ffe6d6c3 tap
+view_all TextView @76,112 21x47 "ALL" #ffffc93c tap
+rows LinearLayout @12,159 376x633
+icon ImageView @12,169 30x30
+name TextView @54,162 326x41 "Goblin  → 10" #ffffffff
+done TextView @384,162 4x41 "Done" #ffffc93c
+bar ProgressBar @54,206 334x4 bar 1000/1000
+icon ImageView @12,223 30x30
+name TextView @54,216 326x41 "Minion Prince  → 94" #ffffffff
+done TextView @384,216 4x41 "Done" #ffffc93c
+bar ProgressBar @54,260 334x4 bar 1000/1000
+icon ImageView @12,277 30x30
+name TextView @54,270 326x41 "Seeking Air Mine  → 8" #ffffffff
+done TextView @384,270 4x41 "Done" #ffffc93c
+bar ProgressBar @54,314 334x4 bar 1000/1000
+icon ImageView @12,331 30x30
+name TextView @54,324 326x41 "Archer Queen  → 110" #ffffffff
+done TextView @384,324 4x41 "Done" #ffffc93c
+bar ProgressBar @54,368 334x4 bar 1000/1000
+helpers LinearLayout @12,796 376x41
+helpers_ready TextView @12,796 13x41 "Helpers ready" #ffffa640
+all_upgrades TextView @12,842 14x45 "All upgrades ›" #ffffc93c tap
+clear TextView @34,841 30x47 "Clear 7 done" #ffffc93c tap
+footer TextView @72,844 206x41 "Exported Nov 2, 2026 · 7 finished since, import again" #ffffa640
+pager LinearLayout @284,844 104x41
+page_up ImageView @284,847 34x34 tap
+page_label TextView @318,844 36x41 "1/2" #ffffffff
+page_down ImageView @354,847 34x34 tap

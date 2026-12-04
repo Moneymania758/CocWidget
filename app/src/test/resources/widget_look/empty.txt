@@ -1,0 +1,7 @@
+widget_root LinearLayout @0,0 400x900
+header LinearLayout @12,12 376x41
+title TextView @18,12 12x41 "Clash Timers" #ffffffff tap
+sync TextView @300,12 48x41 "Import" #ff4a2e10 tap
+open ImageView @354,15 34x34 tap
+empty TextView @12,65 376x41 "In Clash: Settings > More Settings > Data Export > Copy. Then tap Import my village." #ffe6d6c3
+rows LinearLayout @12,106 376x778

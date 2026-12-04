@@ -95,7 +95,7 @@ class WidgetBarTest {
         Store.setWidgetBar(app, id, WidgetBar.THICK)
         Store.setWidgetStyle(app, id, WidgetStyle.PAGES)
         val village = Store.village(app, tag)!!
-        val sizes = WidgetRenderer.pageSizes(village, village.exportedAtMillis + 60_000)
+        val sizes = WidgetRenderer.pageSizes(village, village.exportedAtMillis + 60_000, Store.widgetLayout(app, id))
         val rowDp = sizes[1].first - sizes[0].first
         assertEquals(dp(rowDp.toInt()), (bars(id, tag).first().parent as View).height)
     }

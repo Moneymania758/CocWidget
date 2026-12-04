@@ -1,0 +1,82 @@
+widget_root LinearLayout @0,0 400x900
+header LinearLayout @12,12 376x41
+town_hall TextView @12,15 34x34 "18" #ff1e1a16
+title TextView @52,12 9x41 "#TEST0001" #ff1e1a16 tap
+sync TextView @300,12 48x41 "Import" #ff4a2e10 tap
+open ImageView @354,15 34x34 tap
+chips LinearLayout @12,59 376x47
+chip_1 TextView @12,59 26x47 "All busy" #ff1f7a34
+views LinearLayout @12,112 376x47
+view_home TextView @12,112 22x47 "HOME" #ff6b625a tap
+view_builder_base TextView @40,112 30x47 "BUILDER BASE" #ff6b625a tap
+view_all TextView @76,112 21x47 "ALL" #ff8a5a00 tap
+rows LinearLayout @12,159 376x635
+section LinearLayout @12,159 376x57 tap
+label TextView @12,169 333x41 "BUILDERS 6/6  ▾" #ff8a5a00
+badge_chip LinearLayout @345,167 43x45
+badge_icon ImageView @351,181 16x16
+badge Chronometer @370,169 10x41 #ff1e1a16
+icon ImageView @12,226 30x30
+name TextView @54,219 293x41 "Minion Prince  → 94" #ff1e1a16
+finish TextView @353,219 7x41 "5:05 PM" #ff6b625a
+clock ImageView @366,233 13x13
+timer Chronometer @383,219 5x41 #ff1e1a16
+bar ProgressBar @54,263 334x4 bar 981/1000
+icon ImageView @12,280 30x30
+helper ImageView @30,280 16x16
+name TextView @54,273 291x41 "Seeking Air Mine  → 8" #ff1e1a16
+finish TextView @351,273 7x41 "7:00 PM" #ff6b625a
+clock ImageView @364,287 13x13
+timer Chronometer @381,273 7x41 #ff1e1a16
+bar ProgressBar @54,317 334x4 bar 967/1000
+icon ImageView @12,334 30x30
+name TextView @54,327 284x41 "Archer Queen  → 110" #ff1e1a16
+finish TextView @344,327 13x41 "☾ Tue 2:42 AM" #ff6b625a
+clock ImageView @363,341 13x13
+timer Chronometer @380,327 8x41 #ff1e1a16
+bar ProgressBar @54,371 334x4 bar 931/1000
+icon ImageView @12,388 30x30
+name TextView @54,381 286x41 "Logger  → 4" #ff1e1a16
+finish TextView @346,381 11x41 "Tue 9:00 AM" #ff6b625a
+clock ImageView @363,395 13x13
+timer Chronometer @380,381 8x41 #ff1e1a16
+bar ProgressBar @54,425 334x4 bar 926/1000
+icon ImageView @12,442 30x30
+name TextView @54,435 285x41 "Seeking Air Mine  → 8" #ff1e1a16
+finish TextView @345,435 12x41 "Tue 11:00 AM" #ff6b625a
+clock ImageView @363,449 13x13
+timer Chronometer @380,435 8x41 #ff1e1a16
+bar ProgressBar @54,479 334x4 bar 872/1000
+icon ImageView @12,496 30x30
+name TextView @54,489 278x41 "Seeking Air Mine  → 8" #ff1e1a16
+finish TextView @338,489 14x41 "☾ Thu 12:00 AM" #ff6b625a
+clock ImageView @358,503 13x13
+days TextView @375,489 2x41 "2d" #ff1e1a16
+timer Chronometer @381,489 7x41 #ff1e1a16
+bar ProgressBar @54,533 334x4 bar 651/1000
+section LinearLayout @12,540 376x57 tap
+label TextView @12,550 331x41 "LAB  ▾" #ff8a5a00
+badge_chip LinearLayout @343,548 45x45
+badge_icon ImageView @349,562 16x16
+badge Chronometer @368,550 12x41 #ff1e1a16
+icon ImageView @12,607 30x30
+helper ImageView @30,607 16x16
+name TextView @54,600 293x41 "Goblin  → 10" #ff1e1a16
+finish TextView @353,600 7x41 "4:57 PM" #ff6b625a
+clock ImageView @366,614 13x13
+timer Chronometer @383,600 5x41 #ff1e1a16
+bar ProgressBar @54,644 334x4 bar 896/1000
+section LinearLayout @12,651 376x53 tap
+label TextView @12,659 376x41 "PETS  ▾" #ff8a5a00
+icon ImageView @12,714 30x30
+name TextView @54,707 286x41 "Diggy  → 12" #ff1e1a16
+finish TextView @346,707 11x41 "Tue 9:04 AM" #ff6b625a
+clock ImageView @363,721 13x13
+timer Chronometer @380,707 8x41 #ff1e1a16
+bar ProgressBar @54,751 334x4 bar 907/1000
+section LinearLayout @12,758 376x36 tap
+label TextView @12,766 376x24 "BUILDER BASE  idle  ▾" #ff8a5a00
+helpers LinearLayout @12,798 376x41
+helpers_timer Chronometer @12,798 25x41 #ff1f6fb2
+all_upgrades TextView @12,843 14x45 "All upgrades ›" #ff8a5a00 tap
+footer TextView @34,845 354x41 "Exported 4:21 PM" #ff6b625a

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "bars": { "default": "thin" },
+  "oneOf": [["open", "all_upgrades"]],
+  "parts": [
+    { "key": "import", "slots": ["header"], "slot": "header", "on": true },
+    { "key": "open", "slots": ["header", "footer"], "slot": "header", "on": true },
+    { "key": "idle_chips", "slots": ["top", "bottom"], "slot": "top", "on": true },
+    { "key": "views", "slots": ["top", "bottom"], "slot": "top", "on": true },
+    { "key": "boosts", "slots": ["top", "bottom"], "slot": "bottom", "on": true },
+    { "key": "helpers", "slots": ["top", "bottom"], "slot": "bottom", "on": true },
+    { "key": "all_upgrades", "slots": ["footer"], "slot": "footer", "on": true },
+    { "key": "clear_done", "slots": ["header", "footer"], "slot": "footer", "on": true },
+    { "key": "export_line", "slots": ["footer"], "slot": "footer", "on": true },
+    { "key": "finish_time", "slots": ["row"], "slot": "row", "on": true }
+  ]
+}

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home, Builder Base and All (WidgetPart.VIEWS). Its slot sets the gap around it. -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/views"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal">
+
+    <TextView
+        android:id="@+id/view_home"
+        style="@style/WidgetViewButton"
+        android:text="@string/view_home" />
+
+    <TextView
+        android:id="@+id/view_builder_base"
+        style="@style/WidgetViewButton"
+        android:layout_marginStart="6dp"
+        android:text="@string/view_builder_base" />
+
+    <TextView
+        android:id="@+id/view_all"
+        style="@style/WidgetViewButton"
+        android:layout_marginStart="6dp"
+        android:text="@string/view_all" />
+</LinearLayout>

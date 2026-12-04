@@ -1,0 +1,54 @@
+widget_root LinearLayout @0,0 400x900
+header LinearLayout @12,12 376x41
+town_hall TextView @12,15 34x34 "18" #ffffffff
+title TextView @52,12 9x41 "#TEST0001" #ffffffff tap
+sync TextView @300,12 48x41 "Import" #ff4a2e10 tap
+open ImageView @354,15 34x34 tap
+chips LinearLayout @12,59 376x47
+chip_1 TextView @12,59 26x47 "All busy" #ff8ee04a
+views LinearLayout @12,112 376x47
+view_home TextView @12,112 22x47 "HOME" #ffe6d6c3 tap
+view_builder_base TextView @40,112 30x47 "BUILDER BASE" #ffe6d6c3 tap
+view_all TextView @76,112 21x47 "ALL" #ffffc93c tap
+rows LinearLayout @12,159 376x586
+bar ProgressBar @12,161 376x36 bar 896/1000
+icon ImageView @16,164 30x30
+helper ImageView @32,162 16x16
+name TextView @56,161 281x36 "Goblin  → 10" #ffffffff
+finish TextView @343,161 7x36 "4:57 PM" #ffffffff
+clock ImageView @356,172 13x13
+timer Chronometer @373,161 5x36 #ffffffff
+bar ProgressBar @12,201 376x36 bar 981/1000
+icon ImageView @16,204 30x30
+name TextView @56,201 281x36 "Minion Prince  → 94" #ffffffff
+finish TextView @343,201 7x36 "5:05 PM" #ffffffff
+clock ImageView @356,212 13x13
+timer Chronometer @373,201 5x36 #ffffffff
+bar ProgressBar @12,241 376x36 bar 967/1000
+icon ImageView @16,244 30x30
+helper ImageView @32,242 16x16
+name TextView @56,241 279x36 "Seeking Air Mine  → 8" #ffffffff
+finish TextView @341,241 7x36 "7:00 PM" #ffffffff
+clock ImageView @354,252 13x13
+timer Chronometer @371,241 7x36 #ffffffff
+bar ProgressBar @12,281 376x36 bar 931/1000
+icon ImageView @16,284 30x30
+name TextView @56,281 272x36 "Archer Queen  → 110" #ffffffff
+finish TextView @334,281 13x36 "☾ Tue 2:42 AM" #ffffffff
+clock ImageView @353,292 13x13
+timer Chronometer @370,281 8x36 #ffffffff
+boosts LinearLayout @12,749 376x45
+boost_chip LinearLayout @12,749 41x45
+boost_icon ImageView @17,763 16x16
+boost_timer Chronometer @36,751 10x41 #ffffffff
+boost_chip LinearLayout @57,749 43x45
+boost_icon ImageView @62,763 16x16
+boost_timer Chronometer @81,751 12x41 #ffffffff
+helpers LinearLayout @12,798 376x41
+helpers_timer Chronometer @12,798 25x41 #ff6ccbff
+all_upgrades TextView @12,843 14x45 "All upgrades ›" #ffffc93c tap
+footer TextView @34,845 244x41 "Exported 4:21 PM" #ffe6d6c3
+pager LinearLayout @284,845 104x41
+page_up ImageView @284,848 34x34 tap
+page_label TextView @318,845 36x41 "1/2" #ffffffff
+page_down ImageView @354,848 34x34 tap

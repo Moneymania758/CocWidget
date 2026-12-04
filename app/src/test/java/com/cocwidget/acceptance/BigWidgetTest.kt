@@ -97,7 +97,7 @@ class BigWidgetTest {
     fun aWidgetWithNoAccountHasNoLink() {
         val id = shadowOf(manager).createWidget(com.cocwidget.VillageWidget::class.java, R.layout.widget)
         val root = WidgetRenderer.build(app, id, null, null, 0).apply(app, FrameLayout(app))
-        assertEquals(View.GONE, root.findViewById<View>(R.id.all_upgrades).visibility)
+        assertFalse(Screens.showing(root, R.id.all_upgrades))
     }
 
     @Test
@@ -143,7 +143,7 @@ class BigWidgetTest {
         val shown = showIn(WidgetView.BUILDER_BASE)
         assertEquals(listOf(true), headers(shown).map { it.startsWith("BUILDER BASE") })
         assertEquals(shown.village.upgrades.count { it.section == Section.BUILDER_BASE }, Screens.all(rows(shown)).count { it.id == R.id.name })
-        assertEquals(View.GONE, shown.root.findViewById<View>(R.id.helpers).visibility)
+        assertFalse(Screens.showing(shown.root, R.id.helpers))
     }
 
     // The footer's finished count is for what's on screen, so home timers don't nag on the Builder Base.
@@ -236,7 +236,7 @@ class BigWidgetTest {
 
     @Test
     fun noClearChipWhenNothingHasFinished() {
-        assertEquals(View.GONE, clear(show(TestData.exportJson())).visibility)
+        assertFalse(Screens.showing(show(TestData.exportJson()).root, R.id.clear))
     }
 
     @Test
@@ -274,6 +274,6 @@ class BigWidgetTest {
         val id = shadowOf(manager).createWidget(com.cocwidget.VillageWidget::class.java, R.layout.widget)
         val root = WidgetRenderer.build(app, id, null, null, 0).apply(app, FrameLayout(app))
         assertEquals(View.VISIBLE, root.findViewById<View>(R.id.empty).visibility)
-        assertEquals(View.GONE, root.findViewById<View>(R.id.footer).visibility)
+        assertFalse(Screens.showing(root, R.id.footer))
     }
 }

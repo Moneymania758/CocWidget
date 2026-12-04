@@ -373,15 +373,16 @@ class WidgetStylesTest {
     // Each extra row needs one row's height, above what this village's header and footer take.
     @Test
     fun pagesAskForOneRowsHeightPerRow() {
-        val (_, tag) = placed()
+        val (id, tag) = placed()
         val village = Store.village(app, tag)!!
-        val sizes = WidgetRenderer.pageSizes(village, village.exportedAtMillis + 60_000)
+        val layout = Store.widgetLayout(app, id)
+        val sizes = WidgetRenderer.pageSizes(village, village.exportedAtMillis + 60_000, layout)
         assertEquals((1..12).toList(), sizes.map { it.second })
         assertTrue(sizes.zipWithNext().all { (a, b) -> b.first - a.first == 40f })
         val chrome = sizes.first().first - 40f
         assertTrue("chrome $chrome", chrome in 123f..193f)
         // Nothing running, no potions: the least chrome.
-        val quiet = WidgetRenderer.pageSizes(village, village.exportedAtMillis + 400L * 24 * 3_600_000)
+        val quiet = WidgetRenderer.pageSizes(village, village.exportedAtMillis + 400L * 24 * 3_600_000, layout)
         assertTrue(quiet.first().first <= sizes.first().first)
     }
 

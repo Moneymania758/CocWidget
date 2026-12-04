@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Import button, a part of the big widget (WidgetPart.IMPORT). Its slot sets the gap around it. -->
+<TextView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/sync"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@drawable/sync_button"
+    android:drawableStart="@drawable/ic_import"
+    android:drawablePadding="4dp"
+    android:fontFamily="sans-serif-black"
+    android:gravity="center_vertical"
+    android:minHeight="34dp"
+    android:paddingStart="10dp"
+    android:paddingEnd="12dp"
+    android:text="@string/import_short"
+    android:textColor="#4A2E10"
+    android:textSize="14sp" />

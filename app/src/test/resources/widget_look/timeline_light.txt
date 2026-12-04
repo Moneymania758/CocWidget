@@ -1,0 +1,30 @@
+widget_root LinearLayout @0,0 400x900
+header LinearLayout @12,12 376x41
+town_hall TextView @12,15 34x34 "18" #ff1e1a16
+title TextView @52,12 9x41 "#TEST0001" #ff1e1a16 tap
+sync TextView @300,12 48x41 "Import" #ff4a2e10 tap
+open ImageView @354,15 34x34 tap
+chips LinearLayout @12,59 376x47
+chip_1 TextView @12,59 26x47 "All busy" #ff1f7a34
+views LinearLayout @12,112 376x47
+view_home TextView @12,112 22x47 "HOME" #ff6b625a tap
+view_builder_base TextView @40,112 30x47 "BUILDER BASE" #ff6b625a tap
+view_all TextView @76,112 21x47 "ALL" #ff8a5a00 tap
+hero LinearLayout @12,167 376x111
+hero_icon ImageView @22,200 44x44
+hero_label TextView @76,177 302x41 "Next · ready 4:57 PM" #ff6b625a
+hero_name TextView @76,218 272x41 "Goblin  → 10" #ff1e1a16
+hero_timer Chronometer @373,218 5x41 #ff1e1a16
+hero_bar ProgressBar @76,263 302x5 bar 896/1000
+timeline_list ListView @12,282 376x463
+boosts LinearLayout @12,749 376x45
+boost_chip LinearLayout @12,749 41x45
+boost_icon ImageView @17,763 16x16
+boost_timer Chronometer @36,751 10x41 #ff1e1a16
+boost_chip LinearLayout @57,749 43x45
+boost_icon ImageView @62,763 16x16
+boost_timer Chronometer @81,751 12x41 #ff1e1a16
+helpers LinearLayout @12,798 376x41
+helpers_timer Chronometer @12,798 25x41 #ff1f6fb2
+all_upgrades TextView @12,843 14x45 "All upgrades ›" #ff8a5a00 tap
+footer TextView @34,845 354x41 "Exported 4:21 PM" #ff6b625a

@@ -68,14 +68,12 @@ object WidgetRenderer {
     // A Pages widget's rows per page by the height it is drawn for, in dp. Header, chips, view
     // buttons and footer take about 190 dp, and a row about 46.
     // Pages: a row is 40 dp (its 34 dp picture and 3 dp above and below). Around the rows sit the
-    // 12 dp padding top and bottom, the 34 dp header, the 27 dp status chips and the 38 dp footer
-    // with its arrows. The Home / Builder Base strip, the helpers line and the potion chips add theirs
+    // 12 dp padding top and bottom, the 34 dp header and the 38 dp footer with its arrows. Each
+    // strip above or below the rows adds its height and gap (WidgetPart.heightDp, Slot.gapDp):
+    // the status chips always, the Home / Builder Base strip, the helpers line and the potion chips
     // only when shown.
     private const val PAGE_ROW_DP = 40f
-    private const val PAGE_CHROME_DP = 123f
-    private const val PAGE_VIEWS_DP = 27f
-    private const val PAGE_HELPERS_DP = 19f
-    private const val PAGE_BOOSTS_DP = 24f
+    private const val PAGE_CHROME_DP = 96f
     private const val PAGE_MAX_ROWS = 12
     private const val DEFAULT_PER_PAGE = 4
     // The Timeline list's rows travel to the launcher in one go, pictures and all, so both are kept small.
@@ -557,19 +555,25 @@ object WidgetRenderer {
     // fit a page depends on it, and the launcher picks the one that fits. The others are one layout.
     internal fun bigViews(context: Context, widgetId: Int, tag: String?, village: Village?, now: Long): RemoteViews {
         if (village == null || Store.widgetStyle(context, widgetId) != WidgetStyle.PAGES) return build(context, widgetId, tag, village, now)
-        return RemoteViews(pageSizes(village, now).associate { (height, rows) -> SizeF(NARROW_MIN_DP, height) to build(context, widgetId, tag, village, now, rows) })
+        val layout = Store.widgetLayout(context, widgetId)
+        return RemoteViews(pageSizes(village, now, layout).associate { (height, rows) -> SizeF(NARROW_MIN_DP, height) to build(context, widgetId, tag, village, now, rows) })
     }
 
-    // The height each number of rows needs, for this village's header and footer. The launcher
-    // picks the tallest that fits, so a page fills the widget without a row cut off.
-    internal fun pageSizes(village: Village, now: Long): List<Pair<Float, Int>> {
+    // The height each number of rows needs, for this village's header, strips and footer. The
+    // launcher picks the tallest that fits, so a page fills the widget without a row cut off.
+    internal fun pageSizes(village: Village, now: Long, layout: WidgetLayout): List<Pair<Float, Int>> {
         var chrome = PAGE_CHROME_DP
-        if (Section.BUILDER_BASE in village.sections()) chrome += PAGE_VIEWS_DP
-        if (village.helpers.apprenticeLevel > 0 || village.helpers.assistantLevel > 0) chrome += PAGE_HELPERS_DP
+        fun strip(part: WidgetPart, shows: Boolean) {
+            val slot = layout.slotOf(part)
+            if (shows && layout.isOn(part) && (slot == Slot.TOP || slot == Slot.BOTTOM)) chrome += part.heightDp + slot.gapDp
+        }
         val boosted = village.sections().any { section ->
             listOf(village.boostFor(section), village.snackFor(section)).any { it.seconds > 0 && village.boostEndMillis(it) > now }
         }
-        if (boosted) chrome += PAGE_BOOSTS_DP
+        strip(WidgetPart.IDLE_CHIPS, true)
+        strip(WidgetPart.VIEWS, Section.BUILDER_BASE in village.sections())
+        strip(WidgetPart.HELPERS, village.helpers.apprenticeLevel > 0 || village.helpers.assistantLevel > 0)
+        strip(WidgetPart.BOOSTS, boosted)
         return (1..PAGE_MAX_ROWS).map { rows -> chrome + rows * PAGE_ROW_DP to rows }
     }
 
@@ -628,20 +632,15 @@ object WidgetRenderer {
     internal fun build(context: Context, widgetId: Int, tag: String?, village: Village?, now: Long, perPage: Int = DEFAULT_PER_PAGE): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget)
         val style = Store.widgetStyle(context, widgetId)
+        val layout = Store.widgetLayout(context, widgetId)
         val ink = Ink(context, Store.widgetTheme(context, widgetId), Store.widgetBar(context, widgetId))
         paint(context, views, ink)
-        views.setOnClickPendingIntent(R.id.sync, activityIntent(context, SyncActivity::class.java, 0))
-        // Only the open button opens the app, so a tap meant for a fold, a page or the account chip
-        // can't open it by accident.
-        views.setOnClickPendingIntent(R.id.open, openAppIntent(context, widgetId, tag))
-        views.removeAllViews(R.id.rows)
-        views.removeAllViews(R.id.boosts)
         // The launcher applies an update on top of the views already on screen, so anything not
         // set here keeps its state from the last update, even one for another account or style.
-        // Lines shown only sometimes start hidden on every update.
-        for (id in listOf(R.id.helpers, R.id.views, R.id.all_upgrades, R.id.clear, R.id.chips, R.id.hero, R.id.timeline_list, R.id.boosts, R.id.pager)) {
-            views.setViewVisibility(id, View.GONE)
-        }
+        // Rows and slots are emptied and lines shown only sometimes start hidden on every update.
+        views.removeAllViews(R.id.rows)
+        for (slot in SLOT_VIEWS.values) views.removeAllViews(slot)
+        for (id in listOf(R.id.hero, R.id.timeline_list, R.id.pager)) views.setViewVisibility(id, View.GONE)
         views.setViewVisibility(R.id.rows, View.VISIBLE)
         showTitleSwitch(context, views, widgetId, null, ink)
 
@@ -659,32 +658,18 @@ object WidgetRenderer {
             showTitleSwitch(context, views, widgetId, tag, ink)
             views.setViewVisibility(R.id.town_hall, View.GONE)
             views.setViewVisibility(R.id.empty, View.VISIBLE)
-            views.setViewVisibility(R.id.footer, View.GONE)
+            placeParts(views, layout) { part -> drawPart(context, part, Drawing(widgetId, tag, null, null, style, update, ink)) }
             return views
         }
 
         views.setViewVisibility(R.id.empty, View.GONE)
-        views.setViewVisibility(R.id.footer, View.VISIBLE)
-        // A launcher can't be trusted to say how tall the widget is, so this never claims how much
-        // is cut off. It leaves the footer room for the update link when there is one.
-        if (update == null) {
-            views.setViewVisibility(R.id.all_upgrades, View.VISIBLE)
-            views.setOnClickPendingIntent(R.id.all_upgrades, openAppIntent(context, widgetId, tag))
-        }
         views.setTextViewText(R.id.title, Store.label(context, tag))
         showTitleSwitch(context, views, widgetId, tag, ink)
         showTownHall(context, views, tag, village)
-        showChips(context, views, widgetId, tag, village, now, ink)
 
-        val shown = Shown(widgetId, tag, village, now)
+        val shown = Shown(widgetId, tag, village, now, layout)
         val view = currentView(context, shown)
-        showViews(context, views, shown, view, ink)
-        val footer = exportLine(context, village, now, view.shows)
-        views.setTextViewText(R.id.footer, footer.text)
-        views.setInk(R.id.footer, if (footer.stale) ink.idle else ink.dim)
-        showClear(context, views, shown, view, ink)
-        // The helpers only work in the home village.
-        if (Section.BUILDERS in view.shows) showHelpers(context, views, village, now, ink)
+        placeParts(views, layout) { part -> drawPart(context, part, Drawing(widgetId, tag, shown, view, style, update, ink)) }
         when (style) {
             WidgetStyle.SECTIONS -> showSections(context, views, shown, view, ink)
             WidgetStyle.TIMELINE -> showTimeline(context, views, shown, view, ink)
@@ -697,17 +682,10 @@ object WidgetRenderer {
     private fun paint(context: Context, views: RemoteViews, ink: Ink) {
         val theme = ink.theme
         views.setInt(R.id.widget_root, "setBackgroundResource", theme.panel)
-        views.setInt(R.id.open, "setBackgroundResource", theme.chip)
-        views.setTint(R.id.open, "setImageTintList", ink.text)
         views.setInk(R.id.title, ink.text)
         views.setInk(R.id.town_hall, ink.text)
         views.setInk(R.id.empty, ink.dim)
         views.setInk(R.id.update, ink.dim)
-        views.setInk(R.id.all_upgrades, ink.accent)
-        views.setInk(R.id.clear, ink.accent)
-        views.setInt(R.id.clear, "setBackgroundResource", theme.chip)
-        views.setInk(R.id.helpers_timer, ink.helper)
-        for (id in listOf(R.id.chip_1, R.id.chip_2, R.id.chip_3)) views.setInt(id, "setBackgroundResource", theme.chip)
         views.setInt(R.id.hero, "setBackgroundResource", theme.card)
         views.setInk(R.id.hero_label, ink.dim)
         views.setInk(R.id.hero_name, ink.text)
@@ -734,7 +712,8 @@ object WidgetRenderer {
     // What is idle, in the idle colour. Then what is maxed, in green, until a tap hides it for this
     // Town Hall. Then a potion that would be fully used right now. Each home section gives one at
     // most, so three always fit. With none of those, that everything is busy, if anything runs.
-    private fun showChips(context: Context, views: RemoteViews, widgetId: Int, tag: String, village: Village, now: Long, ink: Ink) {
+    // True when there's a chip to show.
+    private fun showChips(context: Context, views: RemoteViews, widgetId: Int, tag: String, village: Village, now: Long, ink: Ink): Boolean {
         val summary = NextFinish.of(village, now)
         val chips = ArrayList<Chip>()
         for (text in UpNextLabels.idleParts(context, summary)) chips += Chip(text, ink.idle)
@@ -763,6 +742,7 @@ object WidgetRenderer {
             views.setTextViewText(id, chip.text)
             views.setInk(id, chip.tone)
         }
+        return chips.isNotEmpty()
     }
 
     // The home sections where an hour's potion would be fully used now: every slot busy for the
@@ -849,8 +829,7 @@ object WidgetRenderer {
         val upgrades = village.upgrades.filter { it.section in view.shows }.sortedBy { village.endMillis(it) }
         val pages = Paging.count(upgrades.size, perPage)
         val page = Paging.clamp(Store.widgetPage(context, shown.widgetId), pages)
-        for (upgrade in Paging.slice(upgrades, page, perPage)) views.addView(R.id.rows, row(context, village, upgrade, shown.now, ink))
-        showBoosts(context, views, village, view, shown.now, ink)
+        for (upgrade in Paging.slice(upgrades, page, perPage)) views.addView(R.id.rows, row(context, shown, upgrade, ink))
         if (pages <= 1) return
         views.setViewVisibility(R.id.pager, View.VISIBLE)
         views.setTextViewText(R.id.page_label, context.getString(R.string.widget_page, page + 1, pages))
@@ -884,7 +863,6 @@ object WidgetRenderer {
         val list = RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(2).setHasStableIds(false)
         timelineRows(context, village, items.filter { it !== next }, now, ink).forEachIndexed { index, row -> list.addItem(index.toLong(), row) }
         views.setRemoteAdapter(R.id.timeline_list, list.build())
-        showBoosts(context, views, village, view, now, ink)
     }
 
     // What the Timeline lists, in the app's Up next order, cut down to the widget's view. Potions
@@ -1014,14 +992,20 @@ object WidgetRenderer {
 
     // Running potions and snacks as chips, for the styles with no section headers to carry them.
     // Study Soup works in the lab and the Pet House alike, so it shows once.
-    private fun showBoosts(context: Context, views: RemoteViews, village: Village, view: WidgetView, now: Long, ink: Ink) {
+    // True when a boost is running.
+    private fun showBoosts(context: Context, views: RemoteViews, village: Village, view: WidgetView, now: Long, ink: Ink): Boolean {
         var soup = false
+        var any = false
         for (section in village.sections().filter { it in view.shows }) {
-            addBoost(context, views, village, village.boostFor(section), potionIcon(section), now, ink)
+            if (addBoost(context, views, village, village.boostFor(section), potionIcon(section), now, ink)) any = true
             val snackIcon = snackIcon(section)
             if (snackIcon == R.drawable.ic_boost_study_soup && soup) continue
-            if (addBoost(context, views, village, village.snackFor(section), snackIcon, now, ink) && snackIcon == R.drawable.ic_boost_study_soup) soup = true
+            if (addBoost(context, views, village, village.snackFor(section), snackIcon, now, ink)) {
+                any = true
+                if (snackIcon == R.drawable.ic_boost_study_soup) soup = true
+            }
         }
+        return any
     }
 
     private fun addBoost(context: Context, views: RemoteViews, village: Village, boost: Boost, icon: Int, now: Long, ink: Ink): Boolean {
@@ -1082,9 +1066,9 @@ object WidgetRenderer {
             ?: WidgetView.ALL
     }
 
-    private fun showViews(context: Context, views: RemoteViews, shown: Shown, current: WidgetView, ink: Ink) {
-        if (Section.BUILDER_BASE !in shown.village.sections()) return
-        views.setViewVisibility(R.id.views, View.VISIBLE)
+    // Only with a Builder Base, as without one Home and All would be the same.
+    private fun showViews(context: Context, views: RemoteViews, shown: Shown, current: WidgetView, ink: Ink): Boolean {
+        if (Section.BUILDER_BASE !in shown.village.sections()) return false
         val buttons = mapOf(WidgetView.HOME to R.id.view_home, WidgetView.BUILDER_BASE to R.id.view_builder_base, WidgetView.ALL to R.id.view_all)
         for ((view, id) in buttons) {
             val on = view == current
@@ -1092,27 +1076,29 @@ object WidgetRenderer {
             views.setInk(id, if (on) ink.accent else ink.dim)
             views.setOnClickPendingIntent(id, viewIntent(context, shown, view))
         }
+        return true
     }
 
     // Clears what has finished in this view only, the same upgrades the footer counts.
-    private fun showClear(context: Context, views: RemoteViews, shown: Shown, view: WidgetView, ink: Ink) {
+    private fun showClear(context: Context, views: RemoteViews, shown: Shown, view: WidgetView, ink: Ink): Boolean {
         val village = shown.village
         val finished = village.upgrades.count { it.section in view.shows && village.endMillis(it) <= shown.now }
-        if (finished == 0) return
-        views.setViewVisibility(R.id.clear, View.VISIBLE)
+        if (finished == 0) return false
         views.setTextViewText(R.id.clear, context.resources.getQuantityString(R.plurals.widget_clear_finished, finished, finished))
         views.setInk(R.id.clear, ink.accent)
+        views.setInt(R.id.clear, "setBackgroundResource", ink.theme.chip)
         // Clears up to the time this count was drawn, so a tap hides no more than the button says.
         views.setOnClickPendingIntent(R.id.clear, broadcast(context, 400, accountIntent(context, shown, VillageWidget.ACTION_CLEAR_FINISHED, "clear", view.name)
             .putExtra(VillageWidget.EXTRA_VIEW, view.name)
             .putExtra(VillageWidget.EXTRA_AT, shown.now)))
+        return true
     }
 
     // Ready is orange like an idle builder: a free shift goes to waste.
-    private fun showHelpers(context: Context, views: RemoteViews, village: Village, now: Long, ink: Ink) {
+    private fun showHelpers(context: Context, views: RemoteViews, village: Village, now: Long, ink: Ink): Boolean {
         val helpers = village.helpers
-        if (helpers.apprenticeLevel == 0 && helpers.assistantLevel == 0) return
-        views.setViewVisibility(R.id.helpers, View.VISIBLE)
+        if (helpers.apprenticeLevel == 0 && helpers.assistantLevel == 0) return false
+        views.setInk(R.id.helpers_timer, ink.helper)
         val readyIn = village.helpersReadyMillis() - now
         views.setViewVisibility(R.id.helpers_timer, if (readyIn > 0) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.helpers_ready, if (readyIn > 0) View.GONE else View.VISIBLE)
@@ -1122,6 +1108,82 @@ object WidgetRenderer {
         } else {
             views.setInk(R.id.helpers_ready, ink.idle)
         }
+        return true
+    }
+
+    // The big widget's slots, emptied and filled with their parts on every draw.
+    private val SLOT_VIEWS = mapOf(Slot.HEADER to R.id.slot_header, Slot.TOP to R.id.slot_top, Slot.BOTTOM to R.id.slot_bottom, Slot.FOOTER to R.id.slot_footer)
+
+    // What a part needs to draw itself. [shown] and [view] are null before an import.
+    private class Drawing(val widgetId: Int, val tag: String?, val shown: Shown?, val view: WidgetView?, val style: WidgetStyle, val update: String?, val ink: Ink)
+
+    // Each slot's parts in the widget's order, each with the slot's gap. A part with nothing to
+    // show now is left out, so it takes no room.
+    private fun placeParts(views: RemoteViews, layout: WidgetLayout, draw: (WidgetPart) -> RemoteViews?) {
+        for ((slot, container) in SLOT_VIEWS) {
+            for (part in layout.shown(slot)) {
+                val drawn = draw(part) ?: continue
+                val root = part.root ?: continue
+                val gap = slot.gapDp.toFloat()
+                when (slot) {
+                    Slot.HEADER -> drawn.setViewLayoutMargin(root, RemoteViews.MARGIN_START, gap, TypedValue.COMPLEX_UNIT_DIP)
+                    Slot.FOOTER -> if (!part.fills) drawn.setViewLayoutMargin(root, RemoteViews.MARGIN_END, gap, TypedValue.COMPLEX_UNIT_DIP)
+                    Slot.TOP, Slot.BOTTOM -> drawn.setViewLayoutMargin(root, RemoteViews.MARGIN_TOP, gap, TypedValue.COMPLEX_UNIT_DIP)
+                    Slot.ROW -> Unit
+                }
+                views.addView(container, drawn)
+            }
+        }
+    }
+
+    // One part in its own layout, or null when it has nothing to show now. A row part has no
+    // layout: rows draw it themselves.
+    private fun drawPart(context: Context, part: WidgetPart, d: Drawing): RemoteViews? {
+        val views = RemoteViews(context.packageName, part.layout ?: return null)
+        val ink = d.ink
+        val shown = d.shown
+        val view = d.view
+        val drawn = when (part) {
+            WidgetPart.IMPORT -> {
+                views.setOnClickPendingIntent(R.id.sync, activityIntent(context, SyncActivity::class.java, 0))
+                true
+            }
+            // Only this and All upgrades open the app, so a tap meant for a fold, a page or the
+            // account chip can't open it by accident.
+            WidgetPart.OPEN -> {
+                views.setInt(R.id.open, "setBackgroundResource", ink.theme.chip)
+                views.setTint(R.id.open, "setImageTintList", ink.text)
+                views.setOnClickPendingIntent(R.id.open, openAppIntent(context, d.widgetId, d.tag))
+                true
+            }
+            WidgetPart.IDLE_CHIPS -> shown != null && run {
+                for (id in listOf(R.id.chip_1, R.id.chip_2, R.id.chip_3)) views.setInt(id, "setBackgroundResource", ink.theme.chip)
+                showChips(context, views, d.widgetId, shown.tag, shown.village, shown.now, ink)
+            }
+            WidgetPart.VIEWS -> shown != null && view != null && showViews(context, views, shown, view, ink)
+            // Sections shows potions on its section headers instead.
+            WidgetPart.BOOSTS -> shown != null && view != null && d.style != WidgetStyle.SECTIONS &&
+                showBoosts(context, views, shown.village, view, shown.now, ink)
+            // The helpers only work in the home village.
+            WidgetPart.HELPERS -> shown != null && view != null && Section.BUILDERS in view.shows &&
+                showHelpers(context, views, shown.village, shown.now, ink)
+            // A launcher can't be trusted to say how tall the widget is, so this never claims how
+            // much is cut off. It leaves the footer room for the update link when there is one.
+            WidgetPart.ALL_UPGRADES -> shown != null && d.update == null && run {
+                views.setInk(R.id.all_upgrades, ink.accent)
+                views.setOnClickPendingIntent(R.id.all_upgrades, openAppIntent(context, d.widgetId, d.tag))
+                true
+            }
+            WidgetPart.CLEAR_DONE -> shown != null && view != null && showClear(context, views, shown, view, ink)
+            WidgetPart.EXPORT_LINE -> shown != null && view != null && run {
+                val line = exportLine(context, shown.village, shown.now, view.shows)
+                views.setTextViewText(R.id.footer, line.text)
+                views.setInk(R.id.footer, if (line.stale) ink.idle else ink.dim)
+                true
+            }
+            WidgetPart.FINISH_TIME -> false
+        }
+        return views.takeIf { drawn }
     }
 
     class ExportLine(val text: String, val stale: Boolean)
@@ -1142,7 +1204,7 @@ object WidgetRenderer {
     }
 
     // What one widget is drawing.
-    private class Shown(val widgetId: Int, val tag: String, val village: Village, val now: Long)
+    private class Shown(val widgetId: Int, val tag: String, val village: Village, val now: Long, val layout: WidgetLayout)
 
     private fun addSection(
         context: Context,
@@ -1181,11 +1243,13 @@ object WidgetRenderer {
         header.setTextViewText(R.id.label, label)
         header.setInk(R.id.label, ink.accent)
         header.setOnClickPendingIntent(R.id.section, toggleIntent(context, shown, section))
-        showBoost(header, R.id.badge_chip, R.id.badge_icon, R.id.badge, potionIcon(section), village, village.boostFor(section), now, ink)
-        showBoost(header, R.id.badge_snack_chip, R.id.badge_snack_icon, R.id.badge_snack, snackIcon(section), village, village.snackFor(section), now, ink)
+        // On Sections the potions sit on their section's header, so they follow the boosts part.
+        val boosts = shown.layout.isOn(WidgetPart.BOOSTS)
+        showBoost(header, R.id.badge_chip, R.id.badge_icon, R.id.badge, potionIcon(section), village, village.boostFor(section).takeIf { boosts }, now, ink)
+        showBoost(header, R.id.badge_snack_chip, R.id.badge_snack_icon, R.id.badge_snack, snackIcon(section), village, village.snackFor(section).takeIf { boosts }, now, ink)
         views.addView(R.id.rows, header)
         if (collapsed) return
-        for (upgrade in upgrades) views.addView(R.id.rows, row(context, village, upgrade, now, ink))
+        for (upgrade in upgrades) views.addView(R.id.rows, row(context, shown, upgrade, ink))
     }
 
     // The picture on a section's chips. Multipliers alone don't say which item is running.
@@ -1199,9 +1263,10 @@ object WidgetRenderer {
     internal fun snackIcon(section: Section): Int =
         if (section == Section.BUILDERS) R.drawable.ic_boost_builder_bite else R.drawable.ic_boost_study_soup
 
-    private fun showBoost(header: RemoteViews, chip: Int, iconView: Int, timer: Int, icon: Int, village: Village, boost: Boost, now: Long, ink: Ink) {
-        val left = village.boostEndMillis(boost) - now
-        if (boost.seconds > 0 && left > 0) {
+    // [boost] is null when the widget's boosts are off.
+    private fun showBoost(header: RemoteViews, chip: Int, iconView: Int, timer: Int, icon: Int, village: Village, boost: Boost?, now: Long, ink: Ink) {
+        val left = if (boost == null) 0 else village.boostEndMillis(boost) - now
+        if (boost != null && boost.seconds > 0 && left > 0) {
             header.setInt(chip, "setBackgroundResource", if (ink.theme == WidgetTheme.CLASSIC) R.drawable.chip_boost else ink.theme.chipOn)
             header.setImageViewResource(iconView, icon)
             header.setChronometer(timer, SystemClock.elapsedRealtime() + left, "×${boost.multiplier}  %s", true)
@@ -1231,7 +1296,9 @@ object WidgetRenderer {
     // A thick row's bar fills the row behind its text, so the finish time there takes the text's
     // colour, which the theme's thick colours are picked to read against. So does Done, which sits
     // on a full bar, except in Classic, where it stays gold on the green as it was before 3.0.
-    private fun row(context: Context, village: Village, upgrade: Upgrade, now: Long, ink: Ink): RemoteViews {
+    private fun row(context: Context, shown: Shown, upgrade: Upgrade, ink: Ink): RemoteViews {
+        val village = shown.village
+        val now = shown.now
         val thick = ink.barStyle == WidgetBar.THICK
         val layout = when {
             !thick -> R.layout.widget_row
@@ -1274,7 +1341,7 @@ object WidgetRenderer {
             return row
         }
 
-        row.setViewVisibility(R.id.finish, View.VISIBLE)
+        row.setViewVisibility(R.id.finish, if (shown.layout.isOn(WidgetPart.FINISH_TIME)) View.VISIBLE else View.GONE)
         row.setTextViewText(R.id.finish, finishText(context, end, now))
         // A refresh is scheduled for when the chronometer reaches zero or drops under an hour
         // (Countdown.nextRefresh).

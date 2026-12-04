@@ -16,6 +16,8 @@ import com.cocwidget.game.VillageParser
 import com.cocwidget.plan.Bedtime
 import com.cocwidget.widget.AlertKind
 import com.cocwidget.widget.WidgetBar
+import com.cocwidget.widget.WidgetLayout
+import com.cocwidget.widget.WidgetPartsConfig
 import com.cocwidget.widget.WidgetStyle
 import com.cocwidget.widget.WidgetTheme
 import com.cocwidget.widget.WidgetView
@@ -35,6 +37,8 @@ object Store {
     private const val KEY_WIDGET_THEME = "widget_theme_"
     // A Sections or Pages widget's bars, by WidgetBar key.
     private const val KEY_WIDGET_BAR = "widget_bar_"
+    // Where a big widget's parts sit and which are on, as WidgetLayout's JSON.
+    private const val KEY_WIDGET_LAYOUT = "widget_layout_"
     private const val KEY_WIDGET_PAGE = "widget_page_"
     private const val KEY_LAST_UPDATE_CHECK = "last_update_check"
     private const val KEY_LATEST_VERSION = "latest_version"
@@ -180,7 +184,7 @@ object Store {
         for (id in widgetIds) {
             editor.remove(KEY_WIDGET + id).remove(KEY_WIDGET_HIDDEN_EVENTS + id)
                 .remove(KEY_WIDGET_STYLE + id).remove(KEY_WIDGET_THEME + id).remove(KEY_WIDGET_PAGE + id)
-                .remove(KEY_WIDGET_BAR + id)
+                .remove(KEY_WIDGET_BAR + id).remove(KEY_WIDGET_LAYOUT + id)
         }
         editor.apply()
     }
@@ -201,12 +205,20 @@ object Store {
         prefs(context).edit().putString(KEY_WIDGET_THEME + widgetId, theme.key).apply()
     }
 
-    // A widget's bars. One placed before there was a choice keeps the thin ones it had.
+    // A widget's bars. One with none picked has widget_parts.json's default, the thin ones it had.
     fun widgetBar(context: Context, widgetId: Int): WidgetBar =
-        WidgetBar.of(prefs(context).getString(KEY_WIDGET_BAR + widgetId, null)) ?: WidgetBar.THIN
+        WidgetBar.of(prefs(context).getString(KEY_WIDGET_BAR + widgetId, null)) ?: WidgetPartsConfig.of(context).defaultBar
 
     fun setWidgetBar(context: Context, widgetId: Int, bar: WidgetBar) {
         prefs(context).edit().putString(KEY_WIDGET_BAR + widgetId, bar.key).apply()
+    }
+
+    // A big widget's parts. One with nothing saved has widget_parts.json's defaults.
+    fun widgetLayout(context: Context, widgetId: Int): WidgetLayout =
+        WidgetLayout.fromJson(prefs(context).getString(KEY_WIDGET_LAYOUT + widgetId, null), WidgetPartsConfig.of(context))
+
+    fun setWidgetLayout(context: Context, widgetId: Int, layout: WidgetLayout) {
+        prefs(context).edit().putString(KEY_WIDGET_LAYOUT + widgetId, layout.toJson()).apply()
     }
 
     // The page a Pages widget is on, from 0. The widget keeps it in range as rows come and go.

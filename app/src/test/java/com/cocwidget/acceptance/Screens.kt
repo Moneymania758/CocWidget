@@ -36,6 +36,9 @@ object Screens {
 
     fun texts(root: View): List<String> = views<TextView>(root).map { it.text.toString() }
 
+    // Whether the view is on screen. A widget part with nothing to show isn't added at all.
+    fun showing(root: View, id: Int): Boolean = root.findViewById<View>(id)?.visibility == View.VISIBLE
+
     // The nearest tappable thing holding this text. Null if nothing tappable holds it.
     fun tappable(root: View, text: String): View? {
         val label = views<TextView>(root).firstOrNull { it.text.toString() == text && tappableParent(it) != null } ?: return null

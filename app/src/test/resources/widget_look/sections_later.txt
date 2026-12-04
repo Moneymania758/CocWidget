@@ -1,0 +1,62 @@
+widget_root LinearLayout @0,0 400x900
+header LinearLayout @12,12 376x41
+town_hall TextView @12,15 34x34 "18" #ffffffff
+title TextView @52,12 9x41 "#TEST0001" #ffffffff tap
+sync TextView @300,12 48x41 "Import" #ff4a2e10 tap
+open ImageView @354,15 34x34 tap
+chips LinearLayout @12,59 376x47
+chip_1 TextView @12,59 33x47 "5 builders idle" #ffffa640
+chip_2 TextView @51,59 26x47 "Lab idle" #ffffa640
+chip_3 TextView @83,59 27x47 "Pets idle" #ffffa640
+views LinearLayout @12,112 376x47
+view_home TextView @12,112 22x47 "HOME" #ffe6d6c3 tap
+view_builder_base TextView @40,112 30x47 "BUILDER BASE" #ffe6d6c3 tap
+view_all TextView @76,112 21x47 "ALL" #ffffc93c tap
+rows LinearLayout @12,159 376x633
+section LinearLayout @12,159 376x53 tap
+label TextView @12,167 376x41 "BUILDERS 1/6  5 idle  ▾" #ffffc93c
+icon ImageView @12,222 30x30
+name TextView @54,215 326x41 "Minion Prince  → 94" #ffffffff
+done TextView @384,215 4x41 "Done" #ffffc93c
+bar ProgressBar @54,259 334x4 bar 1000/1000
+icon ImageView @12,276 30x30
+name TextView @54,269 326x41 "Seeking Air Mine  → 8" #ffffffff
+done TextView @384,269 4x41 "Done" #ffffc93c
+bar ProgressBar @54,313 334x4 bar 1000/1000
+icon ImageView @12,330 30x30
+name TextView @54,323 326x41 "Archer Queen  → 110" #ffffffff
+done TextView @384,323 4x41 "Done" #ffffc93c
+bar ProgressBar @54,367 334x4 bar 1000/1000
+icon ImageView @12,384 30x30
+name TextView @54,377 326x41 "Logger  → 4" #ffffffff
+done TextView @384,377 4x41 "Done" #ffffc93c
+bar ProgressBar @54,421 334x4 bar 1000/1000
+icon ImageView @12,438 30x30
+name TextView @54,431 326x41 "Seeking Air Mine  → 8" #ffffffff
+done TextView @384,431 4x41 "Done" #ffffc93c
+bar ProgressBar @54,475 334x4 bar 1000/1000
+icon ImageView @12,492 30x30
+name TextView @54,485 284x41 "Seeking Air Mine  → 8" #ffffffff
+finish TextView @344,485 14x41 "☾ Thu 12:00 AM" #ffe6d6c3
+clock ImageView @364,499 13x13
+timer Chronometer @381,485 7x41 #ffffffff
+bar ProgressBar @54,529 334x4 bar 954/1000
+section LinearLayout @12,536 376x53 tap
+label TextView @12,544 376x41 "LAB  idle  ▾" #ffffc93c
+icon ImageView @12,599 30x30
+name TextView @54,592 326x41 "Goblin  → 10" #ffffffff
+done TextView @384,592 4x41 "Done" #ffffc93c
+bar ProgressBar @54,636 334x4 bar 1000/1000
+section LinearLayout @12,643 376x53 tap
+label TextView @12,651 376x41 "PETS  idle  ▾" #ffffc93c
+icon ImageView @12,706 30x30
+name TextView @54,699 326x41 "Diggy  → 12" #ffffffff
+done TextView @384,699 4x41 "Done" #ffffc93c
+bar ProgressBar @54,743 334x4 bar 1000/1000
+section LinearLayout @12,750 376x42 tap
+label TextView @12,758 376x30 "BUILDER BASE  idle  ▾" #ffffc93c
+helpers LinearLayout @12,796 376x41
+helpers_ready TextView @12,796 13x41 "Helpers ready" #ffffa640
+all_upgrades TextView @12,842 14x45 "All upgrades ›" #ffffc93c tap
+clear TextView @34,841 30x47 "Clear 7 done" #ffffc93c tap
+footer TextView @72,844 316x41 "Exported Nov 2, 2026 · 7 finished since, import again" #ffffa640

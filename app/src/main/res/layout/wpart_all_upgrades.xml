@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- All upgrades, which opens the app (WidgetPart.ALL_UPGRADES). Its slot sets the gap around it. -->
+<TextView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/all_upgrades"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:fontFamily="sans-serif-black"
+    android:maxLines="1"
+    android:paddingTop="2dp"
+    android:paddingBottom="2dp"
+    android:text="@string/widget_all_upgrades"
+    android:textColor="@color/gold"
+    android:textSize="12sp" />
