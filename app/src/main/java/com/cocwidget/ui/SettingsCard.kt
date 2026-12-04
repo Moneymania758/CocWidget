@@ -2,6 +2,7 @@ package com.cocwidget.ui
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.provider.Settings
@@ -18,6 +19,7 @@ import android.widget.Switch
 import android.widget.Toast
 import com.cocwidget.R
 import com.cocwidget.VillageWidget
+import com.cocwidget.WidgetEditActivity
 import com.cocwidget.events.EventKind
 import com.cocwidget.events.EventReminders
 import com.cocwidget.store.Store
@@ -33,6 +35,40 @@ class SettingsCard(
 ) {
     // How the app looks, whichever account is selected.
     fun look(): View = ui.card(0).apply { addView(themePicker()) }
+
+    // Each big widget on the home screen, which opens its editor. Numbered when there's more than
+    // one, as two can show the same account.
+    fun widgets(): View = ui.card(0).apply {
+        val placed = WidgetEditActivity.placed(activity)
+        if (placed.isEmpty()) {
+            addView(ui.text(activity.getString(R.string.widgets_none), 14f, ui.skin.dim).apply {
+                setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14))
+            })
+            return@apply
+        }
+        for ((index, id) in placed.withIndex()) {
+            if (index > 0) addView(ui.divider())
+            val account = Store.widgetAccount(activity, id)?.let { Store.label(activity, it) } ?: activity.getString(R.string.widgets_no_account)
+            val line = activity.getString(
+                R.string.widgets_row,
+                account,
+                activity.getString(Store.widgetStyle(activity, id).label),
+                activity.getString(Store.widgetTheme(activity, id).label),
+            )
+            val text = if (placed.size > 1) activity.getString(R.string.widgets_numbered, index + 1, line) else line
+            addView(LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = ui.dp(52)
+                setPadding(ui.dp(16), 0, ui.dp(16), 0)
+                addView(ui.text(text, 15f), ui.weighted())
+                addView(ui.icon(R.drawable.ic_chevron, ui.skin.dim, 18))
+                ui.pressable(this, 0f) {
+                    activity.startActivity(Intent(activity, WidgetEditActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+                }
+            })
+        }
+    }
 
     // Quiet nights: finish notifications wait for the end of Bedtime's sleeping hours.
     fun quietNights(): View = ui.card(0).apply {

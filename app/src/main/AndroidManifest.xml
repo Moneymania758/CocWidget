@@ -128,6 +128,11 @@
             android:exported="false"
             android:label="@string/settings_title" />
 
+        <activity
+            android:name=".WidgetEditActivity"
+            android:exported="false"
+            android:label="@string/widget_edit_title" />
+
         <!-- Kept through a rotation, so the site page and its scroll stay put. -->
         <activity
             android:name=".BasesActivity"

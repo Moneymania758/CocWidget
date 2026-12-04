@@ -120,6 +120,43 @@ class WidgetPartsTest {
         assertTrue(other.isOn(WidgetPart.ALL_UPGRADES))
     }
 
+    // The editor's changes: each keeps the rest of the layout as it was.
+    @Test
+    fun theEditorsChangesTouchOnlyTheirPart() {
+        val start = WidgetLayout.defaults(shipped)
+        val off = start.switched(shipped, WidgetPart.HELPERS, false)
+        assertFalse(off.isOn(WidgetPart.HELPERS))
+        assertEquals(start.placements.map { it.part }, off.placements.map { it.part })
+
+        val moved = start.movedTo(shipped, WidgetPart.IDLE_CHIPS, Slot.BOTTOM)
+        assertEquals(listOf("views"), keys(moved, Slot.TOP))
+        assertEquals(listOf("boosts", "helpers", "idle_chips"), keys(moved, Slot.BOTTOM))
+        // A slot the part can't go in sends it back where it starts.
+        assertEquals(Slot.TOP, start.movedTo(shipped, WidgetPart.IDLE_CHIPS, Slot.HEADER).slotOf(WidgetPart.IDLE_CHIPS))
+
+        val down = start.shifted(shipped, WidgetPart.ALL_UPGRADES, 1)
+        assertEquals(listOf("clear_done", "all_upgrades", "export_line"), keys(down, Slot.FOOTER))
+        assertEquals(listOf("all_upgrades", "clear_done", "export_line"), keys(down.shifted(shipped, WidgetPart.ALL_UPGRADES, -1), Slot.FOOTER))
+        // At the end of its slot it stays.
+        assertEquals(start, start.shifted(shipped, WidgetPart.EXPORT_LINE, 1))
+        assertEquals(start, start.shifted(shipped, WidgetPart.IMPORT, -1))
+        // A part that's off keeps its place in the order.
+        val quiet = start.switched(shipped, WidgetPart.CLEAR_DONE, false).shifted(shipped, WidgetPart.EXPORT_LINE, -1)
+        assertEquals(listOf("all_upgrades", "export_line"), keys(quiet, Slot.FOOTER))
+        assertEquals(listOf(WidgetPart.ALL_UPGRADES, WidgetPart.EXPORT_LINE, WidgetPart.CLEAR_DONE), quiet.inSlot(Slot.FOOTER).map { it.part })
+    }
+
+    @Test
+    fun onlyAPartWithAnotherWayIntoTheAppCanGoOff() {
+        val start = WidgetLayout.defaults(shipped)
+        assertTrue(start.canSwitchOff(shipped, WidgetPart.OPEN))
+        assertTrue(start.canSwitchOff(shipped, WidgetPart.IMPORT))
+        val oneLeft = start.switched(shipped, WidgetPart.ALL_UPGRADES, false)
+        assertFalse(oneLeft.canSwitchOff(shipped, WidgetPart.OPEN))
+        // Even if asked, it stays on.
+        assertTrue(oneLeft.switched(shipped, WidgetPart.OPEN, false).isOn(WidgetPart.OPEN))
+    }
+
     // The file ships with the code, so a mistake in it fails here instead of being skipped.
     @Test
     fun mistakesInTheFileAreCaught() {

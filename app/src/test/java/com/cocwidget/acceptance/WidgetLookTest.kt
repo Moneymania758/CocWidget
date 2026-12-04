@@ -98,9 +98,11 @@ class WidgetLookTest {
             written += name
             return
         }
+        // Git on Windows may check the copies out with CRLF line ends.
+        val kept = file.readText().replace("\r\n", "\n")
         // JUnit shortens a long difference, so what was drawn goes to build/ to compare in full.
-        if (file.readText() != look) File("build/widget_look_actual").apply { mkdirs() }.resolve("$name.txt").writeText(look)
-        assertEquals(name, file.readText(), look)
+        if (kept != look) File("build/widget_look_actual").apply { mkdirs() }.resolve("$name.txt").writeText(look)
+        assertEquals(name, kept, look)
     }
 
     // A copy written this run proves nothing yet, so the run fails until it is read and run again.

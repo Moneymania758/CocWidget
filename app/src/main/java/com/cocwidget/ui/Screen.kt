@@ -84,6 +84,14 @@ abstract class Screen : Activity() {
         content.addView(ui.card().apply { addView(ui.text(getString(R.string.planner_none), 15f)) }, ui.matchWidth(16))
     }
 
+    // A small caps heading over a group of cards.
+    protected fun addSection(title: Int) {
+        content.addView(ui.text(getString(title), 12f, ui.skin.dim, bold = true).apply {
+            isAllCaps = true
+            letterSpacing = 0.06f
+        }, ui.matchWidth(if (content.childCount <= 1) 12 else 22).apply { marginStart = ui.dp(4) })
+    }
+
     // Small dim text between cards, lined up with the cards' contents.
     protected fun addNote(text: CharSequence, sizeSp: Float = 12f) {
         content.addView(ui.text(text, sizeSp, ui.skin.dim), ui.matchWidth(16).apply { marginStart = ui.dp(4) })

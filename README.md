@@ -152,8 +152,8 @@ screen, **Widgets**, **Clash Timers**, **Events**). It works without an imported
 - **Helpers ready in 19:56:32** at the bottom counts down to your helpers' next work day. It
   turns orange as **Helpers ready** when you can give them a new job.
 - The **green bar** is how far through the upgrade you are. On a Sections or Pages widget you can
-  pick **Thick** bars, which fill each row behind its text as the widget did before 3.0: place the
-  widget, or open its settings from your launcher, and pick under **Bars**.
+  pick **Thick** bars, which fill each row behind its text as the widget did before 3.0 (see
+  [Customise the widget](#customise-the-widget)).
 - The **timer** counts down live. **Done** means it has finished.
 - **All upgrades ›** at the bottom opens the app, which lists everything, however little of the widget fits on your home screen.
 - **▾** after a section title means it's open. **▸ 4** means it's folded, with 4 upgrades hidden.
@@ -174,6 +174,24 @@ to open the app.
 
 The game shows upgrade times as if no potion were running, so while a boost is active the widget
 shows shorter times than the game does. The widget's times are when the upgrades really finish.
+
+## Customise the widget
+
+Open the app, tap the gear at the top right and pick a widget under **Widgets**. The widget shows at
+the top as it looks now, and each change shows there and on your home screen straight away.
+
+- **Layout**: Sections, Timeline or Pages.
+- **Bars**: Thin, or Thick, which fills each row behind its text as before 3.0. Sections and Pages
+  only, as Timeline rows already fill.
+- **Colours**: Classic, Dark, Light or Material You.
+- **Buttons and strips**: switch any of them off, move them up or down, or move one to another part
+  of the widget (header, under the header, under the upgrades, footer). **Open** or **All upgrades**
+  always stays, so there's always a way into the app.
+- **Classic with thick bars** sets the pre-3.0 look in one tap. **Reset buttons and strips** puts
+  them back where they started. **Use this look on every widget** copies it to your other big
+  widgets, and each keeps its own account.
+
+The small Next to finish widget isn't in this list yet. Its colours are still in its own settings.
 
 ## Time to max
 

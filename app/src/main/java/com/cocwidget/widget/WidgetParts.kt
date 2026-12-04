@@ -9,12 +9,12 @@ import org.json.JSONObject
 // side: [gapDp] before each part in the header, after each in the footer. Top and bottom are
 // full-width strips above and below the upgrades, [gapDp] above each. Row is a detail on every
 // upgrade row, which can only be on or off.
-enum class Slot(val key: String, val gapDp: Int) {
-    HEADER("header", 6),
-    TOP("top", 6),
-    BOTTOM("bottom", 4),
-    FOOTER("footer", 8),
-    ROW("row", 0);
+enum class Slot(val key: String, val gapDp: Int, val label: Int) {
+    HEADER("header", 6, R.string.widget_slot_header),
+    TOP("top", 6, R.string.widget_slot_top),
+    BOTTOM("bottom", 4, R.string.widget_slot_bottom),
+    FOOTER("footer", 8, R.string.widget_slot_footer),
+    ROW("row", 0, R.string.widget_slot_row);
 
     companion object {
         fun of(key: String?): Slot? = entries.firstOrNull { it.key == key }
@@ -26,19 +26,28 @@ enum class Slot(val key: String, val gapDp: Int) {
 // [layout] is its own layout and [root] the id of that layout's outer view, which takes the slot's
 // gap. A row part has neither: it is drawn on every upgrade row. [heightDp] is how tall it is as a
 // top or bottom strip, without the strip's gap, for a Pages widget's sums. [fills] takes whatever
-// width its line leaves, so it gets no gap. Adding a part: an entry here and in widget_parts.json,
-// its layout, and what it draws in WidgetRenderer.drawPart.
-enum class WidgetPart(val key: String, val layout: Int?, val root: Int?, val heightDp: Float = 0f, val fills: Boolean = false) {
-    IMPORT("import", R.layout.wpart_import, R.id.sync),
-    OPEN("open", R.layout.wpart_open, R.id.open),
-    IDLE_CHIPS("idle_chips", R.layout.wpart_idle_chips, R.id.chips, heightDp = 21f),
-    VIEWS("views", R.layout.wpart_views, R.id.views, heightDp = 21f),
-    BOOSTS("boosts", R.layout.wpart_boosts, R.id.boosts, heightDp = 20f),
-    HELPERS("helpers", R.layout.wpart_helpers, R.id.helpers, heightDp = 15f),
-    ALL_UPGRADES("all_upgrades", R.layout.wpart_all_upgrades, R.id.all_upgrades),
-    CLEAR_DONE("clear_done", R.layout.wpart_clear_done, R.id.clear),
-    EXPORT_LINE("export_line", R.layout.wpart_export_line, R.id.footer, fills = true),
-    FINISH_TIME("finish_time", null, null);
+// width its line leaves, so it gets no gap. [label] and [detail] name it in the widget editor.
+// Adding a part: an entry here and in widget_parts.json, its layout, its two strings, and what it
+// draws in WidgetRenderer.drawPart.
+enum class WidgetPart(
+    val key: String,
+    val layout: Int?,
+    val root: Int?,
+    val label: Int,
+    val detail: Int,
+    val heightDp: Float = 0f,
+    val fills: Boolean = false,
+) {
+    IMPORT("import", R.layout.wpart_import, R.id.sync, R.string.widget_part_import, R.string.widget_part_import_detail),
+    OPEN("open", R.layout.wpart_open, R.id.open, R.string.widget_part_open, R.string.widget_part_open_detail),
+    IDLE_CHIPS("idle_chips", R.layout.wpart_idle_chips, R.id.chips, R.string.widget_part_idle_chips, R.string.widget_part_idle_chips_detail, heightDp = 21f),
+    VIEWS("views", R.layout.wpart_views, R.id.views, R.string.widget_part_views, R.string.widget_part_views_detail, heightDp = 21f),
+    BOOSTS("boosts", R.layout.wpart_boosts, R.id.boosts, R.string.widget_part_boosts, R.string.widget_part_boosts_detail, heightDp = 20f),
+    HELPERS("helpers", R.layout.wpart_helpers, R.id.helpers, R.string.widget_part_helpers, R.string.widget_part_helpers_detail, heightDp = 15f),
+    ALL_UPGRADES("all_upgrades", R.layout.wpart_all_upgrades, R.id.all_upgrades, R.string.widget_part_all_upgrades, R.string.widget_part_all_upgrades_detail),
+    CLEAR_DONE("clear_done", R.layout.wpart_clear_done, R.id.clear, R.string.widget_part_clear_done, R.string.widget_part_clear_done_detail),
+    EXPORT_LINE("export_line", R.layout.wpart_export_line, R.id.footer, R.string.widget_part_export_line, R.string.widget_part_export_line_detail, fills = true),
+    FINISH_TIME("finish_time", null, null, R.string.widget_part_finish_time, R.string.widget_part_finish_time_detail);
 
     companion object {
         fun of(key: String?): WidgetPart? = entries.firstOrNull { it.key == key }
@@ -106,6 +115,40 @@ class WidgetLayout private constructor(val placements: List<Placement>) {
     fun isOn(part: WidgetPart): Boolean = placements.any { it.part == part && it.on }
 
     fun slotOf(part: WidgetPart): Slot = placements.first { it.part == part }.slot
+
+    // Every part in [slot], on or off, in order: what the editor lists under that slot.
+    fun inSlot(slot: Slot): List<Placement> = placements.filter { it.slot == slot }
+
+    // The changes the editor makes. Each goes back through [of], so its rules still hold.
+
+    fun switched(config: WidgetPartsConfig, part: WidgetPart, on: Boolean): WidgetLayout =
+        rebuilt(config, placements.map { if (it.part == part) it.copy(on = on) else it })
+
+    // [part] moves to the end of [slot].
+    fun movedTo(config: WidgetPartsConfig, part: WidgetPart, slot: Slot): WidgetLayout {
+        val moving = placements.first { it.part == part }
+        return rebuilt(config, placements.filter { it.part != part } + moving.copy(slot = slot))
+    }
+
+    // [part] swaps with its neighbour in its slot: [step] -1 is up or left, 1 down or right. At the
+    // end of its slot it stays.
+    fun shifted(config: WidgetPartsConfig, part: WidgetPart, step: Int): WidgetLayout {
+        val slot = inSlot(slotOf(part))
+        val from = slot.indexOfFirst { it.part == part }
+        val to = from + step
+        if (to !in slot.indices) return this
+        val list = placements.toMutableList()
+        list[placements.indexOf(slot[from])] = slot[to]
+        list[placements.indexOf(slot[to])] = slot[from]
+        return rebuilt(config, list)
+    }
+
+    // Whether [part] can go off and leave each of its oneOf groups with another part on.
+    fun canSwitchOff(config: WidgetPartsConfig, part: WidgetPart): Boolean =
+        config.oneOf.filter { part in it }.all { group -> group.any { it != part && isOn(it) } }
+
+    private fun rebuilt(config: WidgetPartsConfig, list: List<Placement>): WidgetLayout =
+        of(config, list.map { Triple(it.part.key, it.slot.key, it.on) })
 
     fun toJson(): String = JSONObject()
         .put("version", VERSION)
